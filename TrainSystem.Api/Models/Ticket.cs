@@ -8,8 +8,9 @@ public class Ticket
     public int SeatNumber { get; set; }
     public TravelClass TravelClass { get; set; }
 
-    // Price copied from the fare when the ticket is booked.
     public decimal PricePaid { get; set; }
+
+    public bool IsCancelled { get; set; } = false;
 
     public int BookingId { get; set; }
     public Booking Booking { get; set; } = null!;

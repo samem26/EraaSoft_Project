@@ -58,7 +58,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             entity.Property(u => u.FullName).IsRequired().HasMaxLength(100);
 
-            // An officer is assigned to one station. If the station is deleted the assignment is cleared.
             entity.HasOne(u => u.Station)
                 .WithMany(s => s.Officers)
                 .HasForeignKey(u => u.StationId)
@@ -151,6 +150,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(f => f.Price).HasPrecision(10, 2);
             entity.HasIndex(f => new { f.TrainTypeId, f.OriginStationId, f.DestinationStationId, f.TravelClass })
                 .IsUnique();
+
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_Fares_Price", "[Price] >= 0");
@@ -189,8 +189,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(t => t.TravelClass).HasConversion<string>().HasMaxLength(20);
             entity.Property(t => t.PricePaid).HasPrecision(10, 2);
 
-            // Whole-journey seat policy: one seat number can be used once per journey.
-            entity.HasIndex(t => new { t.JourneyId, t.SeatNumber }).IsUnique();
+            entity.HasIndex(t => new { t.JourneyId, t.SeatNumber })
+                .IsUnique()
+                .HasFilter("[IsCancelled] = 0");
+
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_Tickets_SeatNumber", "[SeatNumber] >= 1");
@@ -224,7 +226,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
             entity.Property(p => p.GatewayReference).HasMaxLength(100);
 
-            // SQL Server only enforces this on rows where GatewayReference is not null.
             entity.HasIndex(p => p.GatewayReference).IsUnique();
 
             entity.HasOne(p => p.Booking)

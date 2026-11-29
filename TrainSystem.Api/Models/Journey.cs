@@ -1,3 +1,4 @@
+
 using TrainSystem.Api.Models.Enums;
 
 namespace TrainSystem.Api.Models;
@@ -8,6 +9,7 @@ public class Journey
 
     // Calendar date on which the journey starts (Egypt local date).
     public DateOnly JourneyDate { get; set; }
+
     public JourneyStatus Status { get; set; }
 
     public int TrainId { get; set; }
@@ -17,6 +19,8 @@ public class Journey
     public Route Route { get; set; } = null!;
 
     public ICollection<JourneyStop> JourneyStops { get; set; } = new List<JourneyStop>();
+
     public ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
+
     public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
 }

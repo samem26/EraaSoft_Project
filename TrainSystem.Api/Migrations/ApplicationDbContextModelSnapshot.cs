@@ -608,6 +608,9 @@ namespace TrainSystem.Api.Migrations
                     b.Property<int>("DestinationStationId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("bit");
+
                     b.Property<int>("JourneyId")
                         .HasColumnType("int");
 
@@ -635,7 +638,8 @@ namespace TrainSystem.Api.Migrations
                     b.HasIndex("OriginStationId");
 
                     b.HasIndex("JourneyId", "SeatNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsCancelled] = 0");
 
                     b.ToTable("Tickets", t =>
                         {

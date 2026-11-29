@@ -4,13 +4,17 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using TrainSystem.Api.Data;
 using TrainSystem.Api.Models;
 using TrainSystem.Api.Repositories;
+using TrainSystem.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-string? configuredConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+// Connection String
+string? configuredConnectionString =
+    builder.Configuration.GetConnectionString("DefaultConnection");
 
 if (string.IsNullOrWhiteSpace(configuredConnectionString))
 {
@@ -18,7 +22,8 @@ if (string.IsNullOrWhiteSpace(configuredConnectionString))
         "Set ConnectionStrings:DefaultConnection to a SQL Server connection string. Use .NET User Secrets for local development.");
 }
 
-SqlConnectionStringBuilder sqlConnection = new SqlConnectionStringBuilder(configuredConnectionString);
+SqlConnectionStringBuilder sqlConnection =
+    new SqlConnectionStringBuilder(configuredConnectionString);
 
 if (string.IsNullOrWhiteSpace(sqlConnection.DataSource))
 {
@@ -33,13 +38,42 @@ if (string.IsNullOrWhiteSpace(sqlConnection.InitialCatalog))
 
 string connectionString = sqlConnection.ConnectionString;
 
+// Controllers and Swagger
 builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
 
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "TrainSystem.Api",
+        Version = "v1"
+    });
+
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter your JWT access token."
+    });
+
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+        });
+});
+
+// Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseSqlServer(connectionString);
 });
 
+// Identity
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
 {
     options.User.RequireUniqueEmail = true;
@@ -49,15 +83,18 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
+// JWT Configuration
 string? jwtSigningKey = builder.Configuration["Jwt:SigningKey"];
 
-if (string.IsNullOrWhiteSpace(jwtSigningKey) || Encoding.UTF8.GetByteCount(jwtSigningKey) < 32)
+if (string.IsNullOrWhiteSpace(jwtSigningKey) ||
+    Encoding.UTF8.GetByteCount(jwtSigningKey) < 32)
 {
     throw new InvalidOperationException(
         "Set Jwt:SigningKey to a signing key of at least 32 bytes. Use .NET User Secrets for local development.");
 }
 
-var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSigningKey));
+var signingKey =
+    new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSigningKey));
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -66,27 +103,50 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             ValidateIssuer = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
             ValidateAudience = true,
             ValidAudience = builder.Configuration["Jwt:Audience"],
+
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = signingKey,
+
             ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
         };
     });
 
 builder.Services.AddAuthorization();
-builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+
+// Dependency Injection
+builder.Services.AddScoped(
+    typeof(IRepository<>),
+    typeof(Repository<>));
+
+builder.Services.AddScoped<IBookingService, BookingService>();
 
 var app = builder.Build();
 
+// Swagger and Database Seeding
 if (app.Environment.IsDevelopment())
 {
+    app.UseSwagger();
+    app.UseSwaggerUI();
+
     using (IServiceScope scope = app.Services.CreateScope())
     {
-        ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        ApplicationDbContext dbContext =
+            scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
         await dbContext.Database.MigrateAsync();
+
+        await DbInitializer.SeedStationsAsync(dbContext);
+        await DbInitializer.SeedCairoAlexandriaRouteAsync(dbContext);
+        await DbInitializer.SeedTrainTypesAsync(dbContext);
+        await DbInitializer.SeedTrainsAsync(dbContext);
+        await DbInitializer.SeedJourneysAsync(dbContext);
+        await DbInitializer.SeedFaresAsync(dbContext);
     }
 }
 
