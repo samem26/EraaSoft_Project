@@ -72,7 +72,7 @@ The repository is private, so you must have access to it.
 
 ### 2. Database Configuration
 
-> **Database Configuration:** Set `ConnectionStrings:DefaultConnection` for `TrainSystem.Api` using .NET User Secrets, providing your SQL Server address, database name, username, and password. The connection-string setting is defined in `TrainSystem.Api/appsettings.json`.
+> **Database Configuration:** Set `ConnectionStrings:DefaultConnection` for `TrainSystem.Api` using .NET User Secrets, providing your SQL Server address, database name, username, and password. The connection-string setting is defined in `backend/TrainSystem.Api/appsettings.json`.
 
 Development startup applies schema migrations before seeding the configured database. `SupportSegmentBasedSeatReuse` normalizes legacy travel classes and stops if both names for the same fare key exist. Resolve those fare records before retrying the migration. EF Core tools use a design-time context with no connection string by default.
 
@@ -81,7 +81,7 @@ For Cairo–Alexandria fare seeding, add verified fares to the `FareSeed` array 
 ### 3. Run the Application
 
 ```bash
-dotnet run --project TrainSystem.Api
+dotnet run --project backend/TrainSystem.Api
 ```
 
 The default local address is:
@@ -105,15 +105,12 @@ Additional endpoints will be added as development progresses.
 
 ```text
 EraaSoft_Project/
-├── TrainSystem.Api/
-│   ├── Controllers/
-│   ├── Data/
-│   ├── Models/
-│   ├── Repositories/
-│   ├── Migrations/
-│   └── Program.cs
+├── backend/
+│   ├── TrainSystem.Api/
+│   └── EraaSoft_Project.slnx
+├── frontend/
 ├── docs/
-├── EraaSoft_Project.slnx
+├── .gitignore
 └── README.md
 ```
 
