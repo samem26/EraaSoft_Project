@@ -72,6 +72,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.HasIndex(t => t.Name).IsUnique();
         });
 
+        builder.Entity<TrainType>().HasData(
+            new TrainType { Id = 1, Name = "FirstAirConditioned", Description = "First-class air-conditioned train service." },
+            new TrainType { Id = 2, Name = "SecondAirConditioned", Description = "Second-class air-conditioned train service." },
+            new TrainType { Id = 3, Name = "ThirdAirConditioned", Description = "Third-class air-conditioned train service." },
+            new TrainType { Id = 4, Name = "ThirdVentilated", Description = "Third-class ventilated train service." },
+            new TrainType { Id = 5, Name = "Vip", Description = "VIP train service." },
+            new TrainType { Id = 6, Name = "Talgo", Description = "Talgo train service." },
+            new TrainType { Id = 7, Name = "Sleeper", Description = "Sleeper train service." });
+
         builder.Entity<Train>(entity =>
         {
             entity.Property(t => t.TrainNumber).IsRequired().HasMaxLength(20);

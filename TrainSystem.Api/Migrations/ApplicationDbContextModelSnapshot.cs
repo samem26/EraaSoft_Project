@@ -700,6 +700,50 @@ namespace TrainSystem.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("TrainTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "First-class air-conditioned train service.",
+                            Name = "FirstAirConditioned"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Second-class air-conditioned train service.",
+                            Name = "SecondAirConditioned"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Third-class air-conditioned train service.",
+                            Name = "ThirdAirConditioned"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Third-class ventilated train service.",
+                            Name = "ThirdVentilated"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "VIP train service.",
+                            Name = "Vip"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Description = "Talgo train service.",
+                            Name = "Talgo"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "Sleeper train service.",
+                            Name = "Sleeper"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
