@@ -7,6 +7,7 @@ public class Fare
     public int Id { get; set; }
     public TravelClass TravelClass { get; set; }
     public decimal Price { get; set; }
+    public decimal? PriceMax { get; set; }
 
     public int TrainTypeId { get; set; }
     public TrainType TrainType { get; set; } = null!;
