@@ -1,0 +1,18 @@
+{
+  "source": {
+    "name": "Egypt Train Timetables (QetarMasr)",
+    "website": "https://www.qetarmasr.com/",
+    "trainsPage": "https://www.qetarmasr.com/trains",
+    "faresPage": "https://www.qetarmasr.com/prices",
+    "methodology": "https://www.qetarmasr.com/p/data-source",
+    "terms": "https://www.qetarmasr.com/p/terms",
+    "retrievedAt": "2026-11-30",
+    "pricesLastUpdated": "2026-11-30",
+    "schedulesLastReviewed": "2026-11-18"
+  },
+  "trainType": "Sleeper",
+  "count": 0,
+  "dateSpecificJourneyData": false,
+  "intermediateStopsIncluded": false,
+  "journeys": []
+}

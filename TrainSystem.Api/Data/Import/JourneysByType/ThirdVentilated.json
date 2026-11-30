@@ -1,0 +1,679 @@
+{
+  "source": {
+    "name": "Egypt Train Timetables (QetarMasr)",
+    "website": "https://www.qetarmasr.com/",
+    "trainsPage": "https://www.qetarmasr.com/trains",
+    "faresPage": "https://www.qetarmasr.com/prices",
+    "methodology": "https://www.qetarmasr.com/p/data-source",
+    "terms": "https://www.qetarmasr.com/p/terms",
+    "retrievedAt": "2026-11-30",
+    "pricesLastUpdated": "2026-11-30",
+    "schedulesLastReviewed": "2026-11-18"
+  },
+  "trainType": "ThirdVentilated",
+  "count": 66,
+  "dateSpecificJourneyData": false,
+  "intermediateStopsIncluded": false,
+  "journeys": [
+    {
+      "trainNumber": "2",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "02:20 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "06:30 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "7",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "06:20 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "10:15 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "8",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "05:10 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:15 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "15",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "12:15 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "04:00 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "18",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "01:10 PM",
+      "destinationStation": "شبرا الخيمة",
+      "arrivalTime": "05:01 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "21",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "03:25 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "07:15 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "23",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "04:30 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "08:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "24",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "02:30 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "06:40 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "28",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "08:20 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "12:15 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "29",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "09:30 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "01:35 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "31",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "08:30 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "12:15 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "32",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "06:20 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "10:25 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "35",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "11:10 PM",
+      "destinationStation": "طنطا",
+      "arrivalTime": "01:00 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "36",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "10:35 PM",
+      "destinationStation": "طنطا",
+      "arrivalTime": "12:55 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "80",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "09:00 AM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "02:05 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "90",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "10:10 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "01:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "91",
+      "trainType": "ThirdVentilated",
+      "originStation": "أسوان",
+      "departureTime": "11:30 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "02:55 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "118",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "05:10 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "10:20 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "119",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "05:00 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "09:45 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "128",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "08:45 PM",
+      "destinationStation": "طنطا",
+      "arrivalTime": "10:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "132",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "10:20 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "02:20 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "141",
+      "trainType": "ThirdVentilated",
+      "originStation": "الفيوم",
+      "departureTime": "04:30 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "07:50 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "142",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "08:45 AM",
+      "destinationStation": "الفيوم",
+      "arrivalTime": "12:10 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "157",
+      "trainType": "ThirdVentilated",
+      "originStation": "الأقصر",
+      "departureTime": "07:30 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "10:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "158",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "07:25 AM",
+      "destinationStation": "الأقصر",
+      "arrivalTime": "10:25 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "162",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "02:15 PM",
+      "destinationStation": "أسيوط",
+      "arrivalTime": "09:35 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "163",
+      "trainType": "ThirdVentilated",
+      "originStation": "أسوان",
+      "departureTime": "12:30 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "07:50 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "164",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "12:00 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "07:40 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "165",
+      "trainType": "ThirdVentilated",
+      "originStation": "أسيوط",
+      "departureTime": "06:00 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "01:30 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "187",
+      "trainType": "ThirdVentilated",
+      "originStation": "أسوان",
+      "departureTime": "07:30 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "10:55 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "188",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "06:00 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "10:45 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "588",
+      "trainType": "ThirdVentilated",
+      "originStation": "طنطا",
+      "departureTime": "06:45 AM",
+      "destinationStation": "جامعة الزقازيق",
+      "arrivalTime": "08:14 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "590",
+      "trainType": "ThirdVentilated",
+      "originStation": "بورسعيد",
+      "departureTime": "06:15 PM",
+      "destinationStation": "الزقازيق",
+      "arrivalTime": "09:00 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "593",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "05:00 AM",
+      "destinationStation": "السويس",
+      "arrivalTime": "10:00 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "594",
+      "trainType": "ThirdVentilated",
+      "originStation": "السويس",
+      "departureTime": "03:00 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "08:15 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "661",
+      "trainType": "ThirdVentilated",
+      "originStation": "وردان",
+      "departureTime": "03:45 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "07:30 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "688",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "03:10 PM",
+      "destinationStation": "وردان",
+      "arrivalTime": "06:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "807",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "04:20 PM",
+      "destinationStation": "المنصورة",
+      "arrivalTime": "07:10 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "808",
+      "trainType": "ThirdVentilated",
+      "originStation": "المنصورة",
+      "departureTime": "03:40 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "06:45 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "833",
+      "trainType": "ThirdVentilated",
+      "originStation": "أسوان",
+      "departureTime": "12:10 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "05:15 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "945",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "06:10 AM",
+      "destinationStation": "بورسعيد",
+      "arrivalTime": "10:20 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "951",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "11:30 AM",
+      "destinationStation": "بورسعيد",
+      "arrivalTime": "04:05 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "956",
+      "trainType": "ThirdVentilated",
+      "originStation": "بورسعيد",
+      "departureTime": "01:20 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "05:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "960",
+      "trainType": "ThirdVentilated",
+      "originStation": "بورسعيد",
+      "departureTime": "06:35 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "11:05 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "963",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "09:45 PM",
+      "destinationStation": "الإسماعيلية",
+      "arrivalTime": "12:50 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "967",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "09:30 AM",
+      "destinationStation": "دمياط",
+      "arrivalTime": "01:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "968",
+      "trainType": "ThirdVentilated",
+      "originStation": "دمياط",
+      "departureTime": "07:15 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "11:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "972",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "04:20 PM",
+      "destinationStation": "أسيوط",
+      "arrivalTime": "11:25 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "973",
+      "trainType": "ThirdVentilated",
+      "originStation": "أسيوط",
+      "departureTime": "02:30 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:15 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "974",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "05:20 AM",
+      "destinationStation": "الأقصر",
+      "arrivalTime": "05:55 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "975",
+      "trainType": "ThirdVentilated",
+      "originStation": "الأقصر",
+      "departureTime": "08:00 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:05 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1006",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "06:00 AM",
+      "destinationStation": "سوهاج",
+      "arrivalTime": "01:05 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1007",
+      "trainType": "ThirdVentilated",
+      "originStation": "سوهاج",
+      "departureTime": "07:35 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "02:35 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1008",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "07:50 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "12:30 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1013",
+      "trainType": "ThirdVentilated",
+      "originStation": "أسوان",
+      "departureTime": "01:30 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "04:00 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1014",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "06:50 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "08:35 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1015",
+      "trainType": "ThirdVentilated",
+      "originStation": "أسوان",
+      "departureTime": "05:30 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "11:40 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1108",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "03:05 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "06:55 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1110",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "03:45 PM",
+      "destinationStation": "الفيوم",
+      "arrivalTime": "06:05 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1111",
+      "trainType": "ThirdVentilated",
+      "originStation": "الفيوم",
+      "departureTime": "12:50 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "03:15 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1112",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسماعيلية",
+      "departureTime": "06:30 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "10:20 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1205",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "06:45 AM",
+      "destinationStation": "مرسي مطروح",
+      "arrivalTime": "03:35 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1208",
+      "trainType": "ThirdVentilated",
+      "originStation": "مرسي مطروح",
+      "departureTime": "08:00 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "05:20 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1211",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "10:10 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "02:25 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1212",
+      "trainType": "ThirdVentilated",
+      "originStation": "الإسكندرية",
+      "departureTime": "09:25 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "01:35 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "3001",
+      "trainType": "ThirdVentilated",
+      "originStation": "القاهرة",
+      "departureTime": "05:30 PM",
+      "destinationStation": "طنطا",
+      "arrivalTime": "06:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    }
+  ]
+}
