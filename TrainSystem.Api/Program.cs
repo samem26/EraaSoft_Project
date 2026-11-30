@@ -146,7 +146,7 @@ if (app.Environment.IsDevelopment())
         await DbInitializer.SeedTrainTypesAsync(dbContext);
         await DbInitializer.SeedTrainsAsync(dbContext);
         await DbInitializer.SeedJourneysAsync(dbContext);
-        await DbInitializer.SeedFaresAsync(dbContext);
+        await DbInitializer.SeedFaresAsync(dbContext, app.Configuration, app.Logger);
     }
 }
 

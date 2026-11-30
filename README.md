@@ -74,6 +74,10 @@ The repository is private, so you must have access to it.
 
 > **Database Configuration:** Set `ConnectionStrings:DefaultConnection` for `TrainSystem.Api` using .NET User Secrets, providing your SQL Server address, database name, username, and password. The connection-string setting is defined in `TrainSystem.Api/appsettings.json`.
 
+Development startup applies schema migrations before seeding the configured database. `SupportSegmentBasedSeatReuse` normalizes legacy travel classes and stops if both names for the same fare key exist. Resolve those fare records before retrying the migration. EF Core tools use a design-time context with no connection string by default.
+
+For Cairo–Alexandria fare seeding, add verified fares to the `FareSeed` array in development configuration. Each entry takes `TrainType`, `Origin`, and `Destination` by name, `TravelClass` as `First`, `Second`, or `Third`, and a numeric `Price` in EGP. Supply a fare for each supported station pair and class. Existing fares are kept, and missing end-to-end fares are reported in the startup logs.
+
 ### 3. Run the Application
 
 ```bash
@@ -83,6 +87,10 @@ dotnet run --project TrainSystem.Api
 The default local address is:
 
 `http://localhost:5080`
+
+### Ticket Writes
+
+Acquire `ApplicationDbContext.LockSeatAsync` inside the write transaction for every affected journey and seat, in journey and seat order when locking several. Check availability after taking the locks before creating or moving an active reservation. The context enforces those locks on tracked ticket writes. Future bulk or raw SQL writes and database cascades must acquire the same locks explicitly.
 
 ## Available API Endpoints
 

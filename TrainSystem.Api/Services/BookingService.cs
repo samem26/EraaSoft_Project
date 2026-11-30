@@ -16,30 +16,36 @@ public class BookingService : IBookingService
         _dbContext = dbContext;
     }
 
-    public async Task<BookingResponse> CreateBookingAsync(
+    public async Task<(BookingResponse? Response, string? Error)> CreateBookingAsync(
         string userId,
         BookingRequest request)
     {
         if (string.IsNullOrWhiteSpace(userId))
         {
-            throw new InvalidOperationException("User is not authenticated.");
+            return (null, "User is not authenticated.");
         }
 
-        if (!Enum.TryParse<TravelClass>(
-                request.TravelClass, true, out TravelClass travelClass) ||
-            !Enum.IsDefined(typeof(TravelClass), travelClass))
+        string? className = request.TravelClass?.Trim();
+        if (!Enum.TryParse(className, true, out TravelClass travelClass) ||
+            !Enum.IsDefined(travelClass) ||
+            !string.Equals(className, travelClass.ToString(), StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("Invalid travel class.");
+            return (null, "Invalid travel class.");
         }
 
         if (request.SeatNumber <= 0)
         {
-            throw new InvalidOperationException("Invalid seat number.");
+            return (null, "Invalid seat number.");
         }
 
-        await using var transaction =
-            await _dbContext.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable);
+        await using var transaction = await _dbContext.Database
+            .BeginTransactionAsync(IsolationLevel.ReadCommitted);
+
+        // Serialize the availability check and insert for this seat across API instances.
+        if (!await _dbContext.LockSeatAsync(request.JourneyId, request.SeatNumber))
+        {
+            return (null, "Could not reserve this seat right now. Please retry.");
+        }
 
         Journey? journey = await _dbContext.Journeys
             .Include(j => j.Train)
@@ -49,19 +55,17 @@ public class BookingService : IBookingService
 
         if (journey == null)
         {
-            throw new InvalidOperationException("Journey not found.");
+            return (null, "Journey not found.");
         }
 
         if (journey.Status != JourneyStatus.Scheduled)
         {
-            throw new InvalidOperationException(
-                "This journey is not available for booking.");
+            return (null, "This journey is not available for booking.");
         }
 
         if (request.SeatNumber > journey.Train.Capacity)
         {
-            throw new InvalidOperationException(
-                "Seat number exceeds train capacity.");
+            return (null, "Seat number exceeds train capacity.");
         }
 
         JourneyStop? originStop = journey.JourneyStops
@@ -72,33 +76,43 @@ public class BookingService : IBookingService
 
         if (originStop == null || destinationStop == null)
         {
-            throw new InvalidOperationException(
-                "Origin or destination station is not part of this journey.");
+            return (null, "Origin or destination station is not part of this journey.");
         }
 
         if (originStop.StopOrder >= destinationStop.StopOrder)
         {
-            throw new InvalidOperationException(
-                "Destination must be after origin.");
+            return (null, "Destination must be after origin.");
         }
 
         if (originStop.ScheduledDeparture == null ||
             originStop.ScheduledDeparture.Value <= DateTime.UtcNow)
         {
-            throw new InvalidOperationException(
-                "Booking is closed for this journey segment.");
+            return (null, "Booking is closed for this journey segment.");
         }
 
-        bool seatAlreadyBooked = await _dbContext.Tickets
-            .AnyAsync(t =>
-                t.JourneyId == request.JourneyId &&
-                t.SeatNumber == request.SeatNumber &&
-                !t.IsCancelled);
+        var journeyStops = _dbContext.JourneyStops.Where(stop => stop.JourneyId == journey.Id);
+        var activeSegments =
+            from bookedTicket in _dbContext.Tickets
+            where bookedTicket.JourneyId == journey.Id &&
+                  bookedTicket.SeatNumber == request.SeatNumber &&
+                  !bookedTicket.IsCancelled
+            join stop in journeyStops on bookedTicket.OriginStationId equals stop.StationId into ticketOrigins
+            from origin in ticketOrigins.DefaultIfEmpty()
+            join stop in journeyStops on bookedTicket.DestinationStationId equals stop.StationId into ticketDestinations
+            from destination in ticketDestinations.DefaultIfEmpty()
+            select new { Origin = origin, Destination = destination };
+
+        // Adjacent segments can share a seat. Unresolvable tickets keep the seat reserved.
+        bool seatAlreadyBooked = await activeSegments.AnyAsync(segment =>
+            segment.Origin == null ||
+            segment.Destination == null ||
+            segment.Origin.StopOrder >= segment.Destination.StopOrder ||
+            (segment.Origin.StopOrder < destinationStop.StopOrder &&
+             segment.Destination.StopOrder > originStop.StopOrder));
 
         if (seatAlreadyBooked)
         {
-            throw new InvalidOperationException(
-                "This seat is already booked for this journey.");
+            return (null, "This seat is already booked for part of this journey segment.");
         }
 
         Fare? fare = await _dbContext.Fares
@@ -110,8 +124,7 @@ public class BookingService : IBookingService
 
         if (fare == null)
         {
-            throw new InvalidOperationException(
-                "Fare not found for this journey segment and travel class.");
+            return (null, "Fare not found for this journey segment and travel class.");
         }
 
         var booking = new Booking
@@ -147,12 +160,12 @@ public class BookingService : IBookingService
         booking.Tickets.Add(ticket);
         booking.Payments.Add(payment);
 
-        await _dbContext.Bookings.AddAsync(booking);
+        _dbContext.Bookings.Add(booking);
         await _dbContext.SaveChangesAsync();
 
         await transaction.CommitAsync();
 
-        return new BookingResponse
+        var response = new BookingResponse
         {
             BookingId = booking.Id,
             TicketId = ticket.Id,
@@ -166,20 +179,44 @@ public class BookingService : IBookingService
             BookingStatus = booking.Status.ToString(),
             PaymentStatus = payment.Status.ToString()
         };
+
+        return (response, null);
     }
 
-    public async Task CancelBookingAsync(
+    public async Task<string?> CancelBookingAsync(
         string userId,
         int bookingId)
     {
         if (string.IsNullOrWhiteSpace(userId))
         {
-            throw new InvalidOperationException("User is not authenticated.");
+            return "User is not authenticated.";
         }
 
-        await using var transaction =
-            await _dbContext.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable);
+        // Discover the seat keys before the transaction takes any ticket read locks.
+        var seats = await _dbContext.Tickets
+            .Where(t => t.BookingId == bookingId && t.Booking.UserId == userId)
+            .Select(t => new { t.JourneyId, t.SeatNumber })
+            .Distinct()
+            .OrderBy(t => t.JourneyId)
+            .ThenBy(t => t.SeatNumber)
+            .ToListAsync();
+
+        await using var transaction = await _dbContext.Database
+            .BeginTransactionAsync(IsolationLevel.Serializable);
+
+        string bookingLock = FormattableString.Invariant($"TrainSystem:Booking:{bookingId}");
+        if (!await _dbContext.AcquireTransactionLockAsync(bookingLock))
+        {
+            return "Could not cancel this booking right now. Please retry.";
+        }
+
+        foreach (var seat in seats)
+        {
+            if (!await _dbContext.LockSeatAsync(seat.JourneyId, seat.SeatNumber))
+            {
+                return "Could not cancel this booking right now. Please retry.";
+            }
+        }
 
         Booking? booking = await _dbContext.Bookings
             .Include(b => b.Payments)
@@ -190,20 +227,17 @@ public class BookingService : IBookingService
 
         if (booking == null)
         {
-            throw new InvalidOperationException("Booking not found.");
+            return "Booking not found.";
         }
 
         if (booking.Status == BookingStatus.Cancelled)
         {
-            throw new InvalidOperationException(
-                "This booking is already cancelled.");
+            return "This booking is already cancelled.";
         }
 
-        if (booking.Payments.Any(p =>
-                p.Status == PaymentStatus.Successful))
+        if (booking.Payments.Any(p => p.Status == PaymentStatus.Successful))
         {
-            throw new InvalidOperationException(
-                "Cannot cancel a paid booking. Refund is required.");
+            return "Cannot cancel a paid booking. Refund is required.";
         }
 
         booking.Status = BookingStatus.Cancelled;
@@ -213,7 +247,14 @@ public class BookingService : IBookingService
             ticket.IsCancelled = true;
         }
 
+        foreach (Payment payment in booking.Payments.Where(p => p.Status == PaymentStatus.Pending))
+        {
+            payment.Status = PaymentStatus.Cancelled;
+        }
+
         await _dbContext.SaveChangesAsync();
         await transaction.CommitAsync();
+
+        return null;
     }
 }

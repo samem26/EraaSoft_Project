@@ -8,6 +8,9 @@ namespace TrainSystem.Api.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
+    private readonly HashSet<(int JourneyId, int SeatNumber)> _lockedSeats = new();
+    private Guid? _seatLockTransactionId;
+
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)
     {
@@ -26,6 +29,82 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<StationReport> StationReports => Set<StationReport>();
     public DbSet<Notification> Notifications => Set<Notification>();
+
+    public async Task<bool> LockSeatAsync(int journeyId, int seatNumber)
+    {
+        var transaction = Database.CurrentTransaction
+            ?? throw new InvalidOperationException("Locking a seat requires a database transaction.");
+
+        if (_seatLockTransactionId != transaction.TransactionId)
+        {
+            _lockedSeats.Clear();
+            _seatLockTransactionId = transaction.TransactionId;
+        }
+
+        var seat = (journeyId, seatNumber);
+        if (_lockedSeats.Contains(seat))
+        {
+            return true;
+        }
+
+        string resource = FormattableString.Invariant($"TrainSystem:Seat:{journeyId}:{seatNumber}");
+        if (!await AcquireTransactionLockAsync(resource))
+        {
+            return false;
+        }
+
+        _lockedSeats.Add(seat);
+        return true;
+    }
+
+    internal async Task<bool> AcquireTransactionLockAsync(string resource)
+    {
+        var results = await Database.SqlQuery<int>($"""
+            DECLARE @result int;
+            EXEC @result = sys.sp_getapplock
+                @Resource = {resource},
+                @LockMode = 'Exclusive',
+                @LockOwner = 'Transaction',
+                @LockTimeout = 5000;
+            SELECT @result AS [Value];
+            """).ToListAsync();
+
+        return results.Single() >= 0;
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        RequireTicketSeatLocks();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        RequireTicketSeatLocks();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void RequireTicketSeatLocks()
+    {
+        foreach (var entry in ChangeTracker.Entries<Ticket>())
+        {
+            if (entry.State is EntityState.Unchanged or EntityState.Detached)
+            {
+                continue;
+            }
+
+            var journey = entry.Property(t => t.JourneyId);
+            var seat = entry.Property(t => t.SeatNumber);
+            if (Database.CurrentTransaction is null ||
+                Database.CurrentTransaction.TransactionId != _seatLockTransactionId ||
+                (entry.State != EntityState.Deleted && !_lockedSeats.Contains((journey.CurrentValue, seat.CurrentValue))) ||
+                (entry.State != EntityState.Added && !_lockedSeats.Contains((journey.OriginalValue, seat.OriginalValue))))
+            {
+                throw new InvalidOperationException("Ticket writes require locks on the affected seats in the current transaction.");
+            }
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -190,7 +269,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(t => t.PricePaid).HasPrecision(10, 2);
 
             entity.HasIndex(t => new { t.JourneyId, t.SeatNumber })
-                .IsUnique()
                 .HasFilter("[IsCancelled] = 0");
 
             entity.ToTable(t =>

@@ -638,7 +638,6 @@ namespace TrainSystem.Api.Migrations
                     b.HasIndex("OriginStationId");
 
                     b.HasIndex("JourneyId", "SeatNumber")
-                        .IsUnique()
                         .HasFilter("[IsCancelled] = 0");
 
                     b.ToTable("Tickets", t =>

@@ -4,11 +4,11 @@ namespace TrainSystem.Api.Services;
 
 public interface IBookingService
 {
-    Task<BookingResponse> CreateBookingAsync(
+    Task<(BookingResponse? Response, string? Error)> CreateBookingAsync(
         string userId,
         BookingRequest request);
 
-    Task CancelBookingAsync(
+    Task<string?> CancelBookingAsync(
         string userId,
         int bookingId);
 }

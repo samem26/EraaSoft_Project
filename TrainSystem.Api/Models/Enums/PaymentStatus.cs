@@ -4,5 +4,6 @@ public enum PaymentStatus
 {
     Pending,
     Successful,
-    Failed
+    Failed,
+    Cancelled
 }

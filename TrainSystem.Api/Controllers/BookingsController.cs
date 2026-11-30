@@ -29,17 +29,13 @@ public class BookingsController : ControllerBase
             return Unauthorized();
         }
 
-        try
+        var (response, error) = await _bookingService.CreateBookingAsync(userId, request);
+        if (error is not null)
         {
-            BookingResponse response =
-                await _bookingService.CreateBookingAsync(userId, request);
+            return BadRequest(new { message = error });
+        }
 
-            return StatusCode(StatusCodes.Status201Created, response);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        return StatusCode(StatusCodes.Status201Created, response);
     }
 
     [HttpPost("{bookingId:int}/cancel")]
@@ -53,19 +49,16 @@ public class BookingsController : ControllerBase
             return Unauthorized();
         }
 
-        try
+        string? error = await _bookingService.CancelBookingAsync(userId, bookingId);
+        if (error is not null)
         {
-            await _bookingService.CancelBookingAsync(userId, bookingId);
+            return BadRequest(new { message = error });
+        }
 
-            return Ok(new
-            {
-                message = "Booking cancelled successfully.",
-                bookingId
-            });
-        }
-        catch (InvalidOperationException ex)
+        return Ok(new
         {
-            return BadRequest(new { message = ex.Message });
-        }
+            message = "Booking cancelled successfully.",
+            bookingId
+        });
     }
 }
