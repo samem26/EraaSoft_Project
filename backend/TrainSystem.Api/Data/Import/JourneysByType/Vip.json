@@ -1,0 +1,699 @@
+{
+  "source": {
+    "name": "Egypt Train Timetables (QetarMasr)",
+    "website": "https://www.qetarmasr.com/",
+    "trainsPage": "https://www.qetarmasr.com/trains",
+    "faresPage": "https://www.qetarmasr.com/prices",
+    "methodology": "https://www.qetarmasr.com/p/data-source",
+    "terms": "https://www.qetarmasr.com/p/terms",
+    "retrievedAt": "2026-11-30",
+    "pricesLastUpdated": "2026-11-30",
+    "schedulesLastReviewed": "2026-11-18"
+  },
+  "trainType": "Vip",
+  "count": 68,
+  "dateSpecificJourneyData": false,
+  "intermediateStopsIncluded": false,
+  "journeys": [
+    {
+      "trainNumber": "88",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "05:50 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "11:30 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "89",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "09:05 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "01:55 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "900",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "08:15 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "11:20 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "901",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "08:10 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "11:15 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "902",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "06:00 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:25 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "903",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "06:00 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "09:30 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "905",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "09:00 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "11:30 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "906",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "07:15 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:45 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "910",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "10:00 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "12:40 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "911",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "10:00 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "01:05 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "912",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "11:00 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "01:55 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "913",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "12:00 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "02:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "914",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "01:00 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "04:20 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "915",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "03:10 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "06:15 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "916",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "03:00 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "05:30 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "917",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "03:00 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "05:30 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "919",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "02:25 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "06:05 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "921",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "06:00 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "08:35 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "922",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "03:30 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "06:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "923",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "04:00 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "07:25 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "925",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "10:40 PM",
+      "destinationStation": "طنطا",
+      "arrivalTime": "11:55 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "926",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "04:45 AM",
+      "destinationStation": "سوهاج",
+      "arrivalTime": "01:35 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "927",
+      "trainType": "Vip",
+      "originStation": "أسيوط",
+      "departureTime": "04:00 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "11:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "928",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "07:00 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:50 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "929",
+      "trainType": "Vip",
+      "originStation": "سوهاج",
+      "departureTime": "03:30 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:55 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "930",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "06:30 AM",
+      "destinationStation": "أسيوط",
+      "arrivalTime": "11:35 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "931",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "08:15 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "11:35 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "934",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "10:15 PM",
+      "destinationStation": "الأقصر",
+      "arrivalTime": "11:00 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "935",
+      "trainType": "Vip",
+      "originStation": "الأقصر",
+      "departureTime": "12:40 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "01:05 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "936",
+      "trainType": "Vip",
+      "originStation": "طنطا",
+      "departureTime": "05:40 AM",
+      "destinationStation": "المنيا",
+      "arrivalTime": "11:00 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "937",
+      "trainType": "Vip",
+      "originStation": "المنيا",
+      "departureTime": "02:00 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "05:35 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "965",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "07:15 AM",
+      "destinationStation": "دمياط",
+      "arrivalTime": "11:30 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "971",
+      "trainType": "Vip",
+      "originStation": "سوهاج",
+      "departureTime": "05:20 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "01:40 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "976",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "08:00 PM",
+      "destinationStation": "الأقصر",
+      "arrivalTime": "06:15 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "977",
+      "trainType": "Vip",
+      "originStation": "الأقصر",
+      "departureTime": "07:25 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "05:05 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "980",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "08:00 AM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "10:25 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "981",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "05:30 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "07:40 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "982",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "12:00 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "02:25 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "983",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "07:30 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:45 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "986",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "02:00 PM",
+      "destinationStation": "الأقصر",
+      "arrivalTime": "12:45 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "987",
+      "trainType": "Vip",
+      "originStation": "الأقصر",
+      "departureTime": "04:50 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "03:40 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "989",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "11:00 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "11:40 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "990",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "04:00 PM",
+      "destinationStation": "سوهاج",
+      "arrivalTime": "12:25 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "992",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "03:00 PM",
+      "destinationStation": "نجع حمادي",
+      "arrivalTime": "11:15 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "993",
+      "trainType": "Vip",
+      "originStation": "سوهاج",
+      "departureTime": "03:30 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "10:20 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "994",
+      "trainType": "Vip",
+      "originStation": "دمياط",
+      "departureTime": "04:10 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "08:25 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "996",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "11:25 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "01:30 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "997",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "08:45 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:55 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "998",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "01:00 PM",
+      "destinationStation": "سوهاج",
+      "arrivalTime": "08:15 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "999",
+      "trainType": "Vip",
+      "originStation": "سوهاج",
+      "departureTime": "10:15 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "05:25 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1082",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "12:30 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "03:25 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1083",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "07:20 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "10:05 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1088",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "07:20 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "12:00 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1089",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "07:40 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "11:20 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1091",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "04:50 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "04:50 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1092",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "10:40 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "10:55 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1902",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "08:10 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "01:20 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1904",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "05:00 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "08:20 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1914",
+      "trainType": "Vip",
+      "originStation": "المنصورة",
+      "departureTime": "06:35 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "08:55 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "1915",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "05:10 PM",
+      "destinationStation": "المنصورة",
+      "arrivalTime": "07:30 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2006",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "05:15 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "06:00 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2007",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "03:15 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "07:20 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2008",
+      "trainType": "Vip",
+      "originStation": "الإسكندرية",
+      "departureTime": "08:00 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "11:45 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2009",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "06:10 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "06:40 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2010",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "10:00 AM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "10:55 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2011",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "05:15 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "06:05 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2014",
+      "trainType": "Vip",
+      "originStation": "القاهرة",
+      "departureTime": "09:00 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "09:40 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2015",
+      "trainType": "Vip",
+      "originStation": "أسوان",
+      "departureTime": "04:00 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "04:25 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    }
+  ]
+}

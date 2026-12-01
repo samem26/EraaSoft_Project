@@ -18,6 +18,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<TrainType> TrainTypes => Set<TrainType>();
     public DbSet<Train> Trains => Set<Train>();
+    public DbSet<TrainScheduleTemplate> TrainScheduleTemplates => Set<TrainScheduleTemplate>();
     public DbSet<Station> Stations => Set<Station>();
     public DbSet<Route> Routes => Set<Route>();
     public DbSet<RouteStation> RouteStations => Set<RouteStation>();
@@ -150,11 +151,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.HasIndex(t => t.Name).IsUnique();
         });
 
+        builder.Entity<TrainType>().HasData(
+            new TrainType { Id = 1, Name = "FirstAirConditioned", Description = "First-class air-conditioned train service." },
+            new TrainType { Id = 2, Name = "SecondAirConditioned", Description = "Second-class air-conditioned train service." },
+            new TrainType { Id = 3, Name = "ThirdAirConditioned", Description = "Third-class air-conditioned train service." },
+            new TrainType { Id = 4, Name = "ThirdVentilated", Description = "Third-class ventilated train service." },
+            new TrainType { Id = 5, Name = "Vip", Description = "VIP train service." },
+            new TrainType { Id = 6, Name = "Talgo", Description = "Talgo train service." },
+            new TrainType { Id = 7, Name = "Sleeper", Description = "Sleeper train service." });
+
         builder.Entity<Train>(entity =>
         {
             entity.Property(t => t.TrainNumber).IsRequired().HasMaxLength(20);
             entity.HasIndex(t => t.TrainNumber).IsUnique();
-            entity.ToTable(t => t.HasCheckConstraint("CK_Trains_Capacity", "[Capacity] > 0"));
+            entity.ToTable(t => t.HasCheckConstraint("CK_Trains_Capacity", "[Capacity] IS NULL OR [Capacity] > 0"));
 
             entity.HasOne(t => t.TrainType)
                 .WithMany(tt => tt.Trains)
@@ -165,7 +175,29 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<Station>(entity =>
         {
             entity.Property(s => s.Name).IsRequired().HasMaxLength(100);
-            entity.Property(s => s.City).IsRequired().HasMaxLength(100);
+            entity.Property(s => s.City).HasMaxLength(100);
+        });
+
+        builder.Entity<TrainScheduleTemplate>(entity =>
+        {
+            entity.Property(t => t.ScheduleKind).IsRequired().HasMaxLength(50);
+            entity.ToTable(t => t.HasCheckConstraint("CK_TrainScheduleTemplates_ArrivalDayOffset", "[ArrivalDayOffset] IN (0, 1)"));
+            entity.HasIndex(t => new { t.TrainId, t.OriginStationId, t.DestinationStationId, t.DepartureTime }).IsUnique();
+
+            entity.HasOne(t => t.Train)
+                .WithMany(train => train.ScheduleTemplates)
+                .HasForeignKey(t => t.TrainId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(t => t.OriginStation)
+                .WithMany()
+                .HasForeignKey(t => t.OriginStationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(t => t.DestinationStation)
+                .WithMany()
+                .HasForeignKey(t => t.DestinationStationId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Route>(entity =>
@@ -227,12 +259,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             entity.Property(f => f.TravelClass).HasConversion<string>().HasMaxLength(20);
             entity.Property(f => f.Price).HasPrecision(10, 2);
+            entity.Property(f => f.PriceMax).HasPrecision(10, 2);
             entity.HasIndex(f => new { f.TrainTypeId, f.OriginStationId, f.DestinationStationId, f.TravelClass })
                 .IsUnique();
 
             entity.ToTable(t =>
             {
-                t.HasCheckConstraint("CK_Fares_Price", "[Price] >= 0");
+                t.HasCheckConstraint("CK_Fares_Price", "[Price] >= 0 AND ([PriceMax] IS NULL OR [PriceMax] >= [Price])");
                 t.HasCheckConstraint("CK_Fares_Stations", "[OriginStationId] <> [DestinationStationId]");
             });
 

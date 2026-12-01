@@ -1,0 +1,99 @@
+{
+  "source": {
+    "name": "Egypt Train Timetables (QetarMasr)",
+    "website": "https://www.qetarmasr.com/",
+    "trainsPage": "https://www.qetarmasr.com/trains",
+    "faresPage": "https://www.qetarmasr.com/prices",
+    "methodology": "https://www.qetarmasr.com/p/data-source",
+    "terms": "https://www.qetarmasr.com/p/terms",
+    "retrievedAt": "2026-11-30",
+    "pricesLastUpdated": "2026-11-30",
+    "schedulesLastReviewed": "2026-11-18"
+  },
+  "trainType": "Talgo",
+  "count": 8,
+  "dateSpecificJourneyData": false,
+  "intermediateStopsIncluded": false,
+  "journeys": [
+    {
+      "trainNumber": "2022",
+      "trainType": "Talgo",
+      "originStation": "الإسكندرية",
+      "departureTime": "07:00 AM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:35 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2023",
+      "trainType": "Talgo",
+      "originStation": "القاهرة",
+      "departureTime": "02:00 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "04:30 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2024",
+      "trainType": "Talgo",
+      "originStation": "الإسكندرية",
+      "departureTime": "02:00 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "04:30 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2025",
+      "trainType": "Talgo",
+      "originStation": "القاهرة",
+      "departureTime": "08:00 AM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "10:30 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2026",
+      "trainType": "Talgo",
+      "originStation": "الإسكندرية",
+      "departureTime": "06:50 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "09:20 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2027",
+      "trainType": "Talgo",
+      "originStation": "القاهرة",
+      "departureTime": "07:00 PM",
+      "destinationStation": "الإسكندرية",
+      "arrivalTime": "09:30 PM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2030",
+      "trainType": "Talgo",
+      "originStation": "القاهرة",
+      "departureTime": "07:00 PM",
+      "destinationStation": "أسوان",
+      "arrivalTime": "06:40 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    },
+    {
+      "trainNumber": "2031",
+      "trainType": "Talgo",
+      "originStation": "أسوان",
+      "departureTime": "07:00 PM",
+      "destinationStation": "القاهرة",
+      "arrivalTime": "07:05 AM",
+      "scheduleKind": "RecurringTemplate",
+      "intermediateStopsIncluded": false
+    }
+  ]
+}

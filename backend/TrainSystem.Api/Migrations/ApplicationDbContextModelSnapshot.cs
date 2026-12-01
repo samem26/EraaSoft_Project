@@ -302,6 +302,10 @@ namespace TrainSystem.Api.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<decimal?>("PriceMax")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<int>("TrainTypeId")
                         .HasColumnType("int");
 
@@ -321,7 +325,7 @@ namespace TrainSystem.Api.Migrations
 
                     b.ToTable("Fares", t =>
                         {
-                            t.HasCheckConstraint("CK_Fares_Price", "[Price] >= 0");
+                            t.HasCheckConstraint("CK_Fares_Price", "[Price] >= 0 AND ([PriceMax] IS NULL OR [PriceMax] >= [Price])");
 
                             t.HasCheckConstraint("CK_Fares_Stations", "[OriginStationId] <> [DestinationStationId]");
                         });
@@ -545,7 +549,6 @@ namespace TrainSystem.Api.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("City")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -656,7 +659,7 @@ namespace TrainSystem.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("Capacity")
+                    b.Property<int?>("Capacity")
                         .HasColumnType("int");
 
                     b.Property<string>("TrainNumber")
@@ -676,7 +679,56 @@ namespace TrainSystem.Api.Migrations
 
                     b.ToTable("Trains", t =>
                         {
-                            t.HasCheckConstraint("CK_Trains_Capacity", "[Capacity] > 0");
+                            t.HasCheckConstraint("CK_Trains_Capacity", "[Capacity] IS NULL OR [Capacity] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("TrainSystem.Api.Models.TrainScheduleTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArrivalDayOffset")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("ArrivalTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("DepartureTime")
+                        .HasColumnType("time");
+
+                    b.Property<int>("DestinationStationId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IntermediateStopsIncluded")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("OriginStationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ScheduleKind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("TrainId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinationStationId");
+
+                    b.HasIndex("OriginStationId");
+
+                    b.HasIndex("TrainId", "OriginStationId", "DestinationStationId", "DepartureTime")
+                        .IsUnique();
+
+                    b.ToTable("TrainScheduleTemplates", t =>
+                        {
+                            t.HasCheckConstraint("CK_TrainScheduleTemplates_ArrivalDayOffset", "[ArrivalDayOffset] IN (0, 1)");
                         });
                 });
 
@@ -703,6 +755,50 @@ namespace TrainSystem.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("TrainTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "First-class air-conditioned train service.",
+                            Name = "FirstAirConditioned"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Second-class air-conditioned train service.",
+                            Name = "SecondAirConditioned"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Third-class air-conditioned train service.",
+                            Name = "ThirdAirConditioned"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Third-class ventilated train service.",
+                            Name = "ThirdVentilated"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "VIP train service.",
+                            Name = "Vip"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Description = "Talgo train service.",
+                            Name = "Talgo"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "Sleeper train service.",
+                            Name = "Sleeper"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -955,6 +1051,33 @@ namespace TrainSystem.Api.Migrations
                     b.Navigation("TrainType");
                 });
 
+            modelBuilder.Entity("TrainSystem.Api.Models.TrainScheduleTemplate", b =>
+                {
+                    b.HasOne("TrainSystem.Api.Models.Station", "DestinationStation")
+                        .WithMany()
+                        .HasForeignKey("DestinationStationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TrainSystem.Api.Models.Station", "OriginStation")
+                        .WithMany()
+                        .HasForeignKey("OriginStationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TrainSystem.Api.Models.Train", "Train")
+                        .WithMany("ScheduleTemplates")
+                        .HasForeignKey("TrainId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DestinationStation");
+
+                    b.Navigation("OriginStation");
+
+                    b.Navigation("Train");
+                });
+
             modelBuilder.Entity("TrainSystem.Api.Models.ApplicationUser", b =>
                 {
                     b.Navigation("Bookings");
@@ -1004,6 +1127,8 @@ namespace TrainSystem.Api.Migrations
             modelBuilder.Entity("TrainSystem.Api.Models.Train", b =>
                 {
                     b.Navigation("Journeys");
+
+                    b.Navigation("ScheduleTemplates");
                 });
 
             modelBuilder.Entity("TrainSystem.Api.Models.TrainType", b =>

@@ -2,7 +2,11 @@ namespace TrainSystem.Api.Models.Enums;
 
 public enum TravelClass
 {
-    First,
-    Second,
-    Third
+    FirstAirConditioned,
+    SecondAirConditioned,
+    ThirdAirConditioned,
+    ThirdVentilated,
+    Vip,
+    Talgo,
+    Sleeper
 }

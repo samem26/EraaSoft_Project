@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using TrainSystem.Api.Data;
+using TrainSystem.Api.Data.Import;
 using TrainSystem.Api.Models;
 using TrainSystem.Api.Repositories;
 using TrainSystem.Api.Services;
@@ -127,6 +128,22 @@ builder.Services.AddScoped(
 builder.Services.AddScoped<IBookingService, BookingService>();
 
 var app = builder.Build();
+
+if (args.Contains("--import-train-data", StringComparer.OrdinalIgnoreCase))
+{
+    using IServiceScope scope = app.Services.CreateScope();
+    ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await dbContext.Database.MigrateAsync();
+
+    string importRoot = Path.Combine(app.Environment.ContentRootPath, "Data", "Import");
+    TrainDataImportResult result = await new TrainDataImporter(dbContext).ImportAsync(importRoot);
+    Console.WriteLine($"Imported train data: {result.TotalStations} stations (+{result.NewStations}), " +
+        $"{result.TotalTrains} trains (+{result.NewTrains}), " +
+        $"{result.TotalScheduleTemplates} schedule templates (+{result.NewScheduleTemplates}), " +
+        $"{result.TotalFares} fares (+{result.NewFares}). " +
+        $"Skipped {result.SkippedAreaSummaryPrices} area-summary prices.");
+    return;
+}
 
 // Swagger and Database Seeding
 if (app.Environment.IsDevelopment())
