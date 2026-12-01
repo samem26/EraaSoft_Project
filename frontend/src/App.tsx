@@ -6,6 +6,8 @@ import {
   CalendarDays,
   CircleDot,
   Clock3,
+  Eye,
+  EyeOff,
   Globe2,
   LogIn,
   MapPin,
@@ -17,6 +19,7 @@ import {
 } from 'lucide-react'
 import { scheduleTypes, schedules, sourceUpdatedAt, stations, type Schedule } from './schedules'
 import { train163Source, train163Stops, type TrainStop } from './train163Stops'
+import RoleWorkspace, { type SignedInUser } from './RoleWorkspace'
 
 type SearchMode = 'stations' | 'number'
 
@@ -61,7 +64,34 @@ function App() {
   const loginDialogRef = useRef<HTMLDialogElement>(null)
   const [loginPending, setLoginPending] = useState(false)
   const [loginError, setLoginError] = useState('')
+  const [showLoginPassword, setShowLoginPassword] = useState(false)
+  const [currentUser, setCurrentUser] = useState<SignedInUser | null>(null)
   const [isSignedIn, setIsSignedIn] = useState(() => Boolean(sessionStorage.getItem('trains.accessToken')))
+  const [workspaceOpen, setWorkspaceOpen] = useState(() => Boolean(sessionStorage.getItem('trains.accessToken')))
+  const [authRestoring, setAuthRestoring] = useState(() => Boolean(sessionStorage.getItem('trains.accessToken')))
+
+  useEffect(() => {
+    const token = sessionStorage.getItem('trains.accessToken')
+    if (!token) return
+
+    let active = true
+    const apiRoot = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '')
+    fetch(`${apiRoot}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('انتهت صلاحية جلسة الدخول.')
+        return response.json() as Promise<SignedInUser>
+      })
+      .then((user) => { if (active) setCurrentUser(user) })
+      .catch(() => {
+        if (!active) return
+        sessionStorage.removeItem('trains.accessToken')
+        setIsSignedIn(false)
+        setWorkspaceOpen(false)
+      })
+      .finally(() => { if (active) setAuthRestoring(false) })
+
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     const dialog = loginDialogRef.current
@@ -133,14 +163,36 @@ function App() {
 
       const result = await response.json() as { accessToken?: string }
       if (!result.accessToken) throw new Error('الخادم لم يرجع رمز تسجيل الدخول.')
+      const meResponse = await fetch(`${apiRoot}/auth/me`, { headers: { Authorization: `Bearer ${result.accessToken}` } })
+      if (!meResponse.ok) throw new Error('تم تسجيل الدخول لكن تعذر تحميل صلاحيات الحساب.')
+      const user = await meResponse.json() as SignedInUser
       sessionStorage.setItem('trains.accessToken', result.accessToken)
+      setCurrentUser(user)
       setIsSignedIn(true)
+      setWorkspaceOpen(true)
       setLoginOpen(false)
     } catch (error) {
       setLoginError(error instanceof TypeError ? 'مش قادرين نوصل للخادم. تأكد من تشغيل الـ API.' : error instanceof Error ? error.message : 'حصلت مشكلة أثناء تسجيل الدخول.')
     } finally {
       setLoginPending(false)
     }
+  }
+
+  function handleLogout() {
+    sessionStorage.removeItem('trains.accessToken')
+    setCurrentUser(null)
+    setIsSignedIn(false)
+    setWorkspaceOpen(false)
+    setSearchedFor(null)
+    setSelectedJourney(null)
+  }
+
+  if (workspaceOpen && authRestoring) {
+    return <div className="workspace-loading" dir="rtl"><span className="workspace-spinner" /> جارٍ استعادة جلسة الدخول…</div>
+  }
+
+  if (workspaceOpen && currentUser) {
+    return <RoleWorkspace user={currentUser} onLogout={handleLogout} onPublicHome={() => setWorkspaceOpen(false)} />
   }
 
   return (
@@ -154,8 +206,8 @@ function App() {
             </a>
             <div className="topbar-actions">
               <div className="public-badge"><Globe2 size={15} /><span>مواعيد متاحة للجميع</span></div>
-              <button className="login-link" type="button" onClick={() => { setLoginError(''); setLoginOpen(true) }}>
-                <LogIn size={16} /><span>{isSignedIn ? 'حسابك' : 'تسجيل الدخول'}</span>
+              <button className="login-link" type="button" onClick={() => currentUser ? setWorkspaceOpen(true) : (setLoginError(''), setLoginOpen(true))}>
+                <LogIn size={16} /><span>{currentUser ? 'لوحة التحكم' : isSignedIn ? 'استعادة الحساب' : 'تسجيل الدخول'}</span>
               </button>
             </div>
           </nav>
@@ -275,16 +327,36 @@ function App() {
 
       <dialog ref={loginDialogRef} className="login-dialog" aria-labelledby="login-title" onCancel={(event) => { event.preventDefault(); setLoginOpen(false) }} onClose={() => setLoginOpen(false)}>
         <button className="dialog-close" type="button" aria-label="إغلاق" onClick={() => setLoginOpen(false)}><X size={19} /></button>
-        <span className="login-icon"><LogIn size={22} /></span>
-        <h2 id="login-title">تسجيل الدخول</h2>
-        <p className="login-intro">سجّل دخولك عشان تتابع حسابك ورحلاتك.</p>
-        <form className="login-form" onSubmit={handleLogin}>
-          <label>البريد الإلكتروني<input name="email" type="email" autoComplete="email" placeholder="name@example.com" required autoFocus /></label>
-          <label>كلمة المرور<input name="password" type="password" autoComplete="current-password" placeholder="اكتب كلمة المرور" required /></label>
-          {loginError && <p className="login-error" role="alert">{loginError}</p>}
-          <button className="login-submit" type="submit" disabled={loginPending}>{loginPending ? 'جارٍ تسجيل الدخول…' : 'دخول'}</button>
-        </form>
-        <p className="login-public-note"><ShieldCheck size={15} /> البحث عن المواعيد متاح من غير تسجيل دخول.</p>
+        <div className="login-layout">
+          <section className="login-panel">
+            <span className="login-icon"><LogIn size={22} /></span>
+            <p className="login-eyebrow">أهلاً بعودتك</p>
+            <h2 id="login-title">سجّل دخولك</h2>
+            <p className="login-intro">استخدم بيانات حسابك لمتابعة حجوزاتك ورحلاتك.</p>
+            <form className="login-form" onSubmit={handleLogin}>
+              <label htmlFor="login-email">البريد الإلكتروني</label>
+              <input id="login-email" name="email" type="email" autoComplete="email" placeholder="name@example.com" required autoFocus />
+              <label htmlFor="login-password">كلمة المرور</label>
+              <div className="password-field">
+                <input id="login-password" name="password" type={showLoginPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="اكتب كلمة المرور" required />
+                <button type="button" className="password-toggle" aria-label={showLoginPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} onClick={() => setShowLoginPassword((visible) => !visible)}>
+                  {showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {loginError && <p className="login-error" role="alert">{loginError}</p>}
+              <button className="login-submit" type="submit" disabled={loginPending}>{loginPending ? 'جارٍ تسجيل الدخول…' : 'دخول إلى حسابي'}<ArrowRight size={17} /></button>
+            </form>
+            <p className="login-public-note"><ShieldCheck size={15} /> بياناتك تُستخدم لتسجيل الدخول الآمن إلى حسابك.</p>
+          </section>
+          <aside className="login-aside" aria-label="مميزات حسابك">
+            <span className="login-aside-mark"><TrainFront size={27} /></span>
+            <span className="login-aside-kicker">رحلتك تبدأ من هنا</span>
+            <h3>كل رحلاتك<br />في مكان واحد</h3>
+            <p>ادخل إلى حسابك وتابع حجوزاتك بسهولة، وخلي تفاصيل رحلتك دايمًا قريبة منك.</p>
+            <div className="login-aside-route"><span /><i /><span /></div>
+            <small>نوصلك لكل محطة</small>
+          </aside>
+        </div>
       </dialog>
 
       <footer className="site-footer">

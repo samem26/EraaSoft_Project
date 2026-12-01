@@ -172,7 +172,8 @@ public static class DbInitializer
         var trains = await context.Trains.ToDictionaryAsync(t => t.TrainNumber);
         var stationIds = await context.RouteStations
             .Where(rs => rs.RouteId == route.Id)
-            .ToDictionaryAsync(rs => rs.Station.Name, rs => rs.StationId, StringComparer.OrdinalIgnoreCase);
+            .Select(rs => new { rs.Station.Name, rs.StationId })
+            .ToDictionaryAsync(rs => rs.Name, rs => rs.StationId, StringComparer.OrdinalIgnoreCase);
 
         var journeySeeds = new[]
         {
@@ -306,7 +307,8 @@ public static class DbInitializer
 
         var stationIds = await context.RouteStations
             .Where(rs => rs.RouteId == routeId)
-            .ToDictionaryAsync(rs => rs.Station.Name, rs => rs.StationId, StringComparer.OrdinalIgnoreCase);
+            .Select(rs => new { rs.Station.Name, rs.StationId })
+            .ToDictionaryAsync(rs => rs.Name, rs => rs.StationId, StringComparer.OrdinalIgnoreCase);
 
         var trainTypeIds = await context.TrainTypes
             .ToDictionaryAsync(t => t.Name, t => t.Id, StringComparer.OrdinalIgnoreCase);
