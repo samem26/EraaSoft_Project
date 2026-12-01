@@ -90,18 +90,6 @@ The default local address is:
 
 `http://localhost:5080`
 
-### Ticket Writes
-
-Acquire `ApplicationDbContext.LockSeatAsync` inside the write transaction for every affected journey and seat, in journey and seat order when locking several. Check availability after taking the locks before creating or moving an active reservation. The context enforces those locks on tracked ticket writes. Future bulk or raw SQL writes and database cascades must acquire the same locks explicitly.
-
-## Available API Endpoints
-
-| Method | Endpoint             | Description         |
-| ------ | -------------------- | ------------------- |
-| GET    | `/api/stations`      | Get all stations    |
-| GET    | `/api/stations/{id}` | Get a station by ID |
-
-Additional endpoints will be added as development progresses.
 
 ## Project Structure
 
