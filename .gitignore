@@ -3,6 +3,8 @@ obj/
 *.user
 .vs/
 .idea/
+/frontend/node_modules/
+/frontend/dist/
 .DS_Store
 __pycache__/
 docs/_build/*.pdf
