@@ -3,22 +3,24 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowUpLeft,
-  BadgeCheck,
+  Bell,
   CalendarDays,
-  CircleDot,
   ClipboardList,
-  Clock3,
+  CreditCard,
   FileText,
   LayoutDashboard,
   LogOut,
   MapPin,
   Search,
   ShieldCheck,
+  Ticket,
   TrainFront,
   Users,
 } from 'lucide-react'
-import type { TimetableStatus } from './schedules'
 import RailwayManagement from './RailwayManagement'
+import OfficerWorkspace, { OfficerReports } from './OfficerWorkspace'
+import JourneySearch from './JourneySearch'
+import { BookingHistory, NotificationHistory, PaymentHistory, TicketHistory } from './PassengerHistory'
 
 export type SignedInUser = {
   id: string
@@ -28,16 +30,11 @@ export type SignedInUser = {
 }
 
 type Role = 'Admin' | 'StationOfficer' | 'Passenger'
-type TimetableProps = {
-  timetableStatus: TimetableStatus
-  scheduleCount: number
-  stationCount: number
-  onReloadSchedules: () => void
-}
-type Props = TimetableProps & {
+type Props = {
   user: SignedInUser
   onLogout: () => void
   onPublicHome: () => void
+  onReloadSchedules: () => void
 }
 
 const roleDetails: Record<Role, { title: string; subtitle: string; label: string }> = {
@@ -50,7 +47,7 @@ function getRole(roles: string[]): Role {
   return (['Admin', 'StationOfficer', 'Passenger'] as const).find((role) => roles.includes(role)) ?? 'Passenger'
 }
 
-export default function RoleWorkspace({ user, onLogout, onPublicHome, ...timetable }: Props) {
+export default function RoleWorkspace({ user, onLogout, onPublicHome, onReloadSchedules }: Props) {
   const role = getRole(user.roles)
   const details = roleDetails[role]
   const [page, setPage] = useState('overview')
@@ -65,13 +62,18 @@ export default function RoleWorkspace({ user, onLogout, onPublicHome, ...timetab
     ]
     : role === 'StationOfficer'
       ? [
-        { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
-        { id: 'reports', label: 'تسجيل حركة قطار', icon: ClipboardList },
+        { id: 'overview', label: 'رحلات المحطة', icon: CalendarDays },
+        { id: 'reports', label: 'سجل التقارير', icon: ClipboardList },
       ]
       : [
-        { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
+        { id: 'overview', label: 'البحث عن رحلة', icon: Search },
         { id: 'bookings', label: 'حجوزاتي', icon: FileText },
+        { id: 'tickets', label: 'تذاكري', icon: Ticket },
+        { id: 'payments', label: 'المدفوعات', icon: CreditCard },
+        { id: 'notifications', label: 'الإشعارات', icon: Bell },
       ]
+
+  const currentPage = pages.find((item) => item.id === page) ?? pages[0]
 
   return (
     <div className={`workspace workspace-${role.toLowerCase()}`} dir="rtl">
@@ -106,10 +108,21 @@ export default function RoleWorkspace({ user, onLogout, onPublicHome, ...timetab
         </aside>
 
         <main className="workspace-content">
-          <div className="workspace-breadcrumb"><span>مساحة العمل</span><ArrowLeft size={13} /><b>{pages.find((item) => item.id === page)?.label}</b></div>
-          {role === 'Admin' && <AdminContent page={page} user={user} onNavigate={setPage} onRailwayChange={timetable.onReloadSchedules} />}
-          {role === 'StationOfficer' && <OfficerContent page={page} user={user} onNavigate={setPage} />}
-          {role === 'Passenger' && <PassengerContent page={page} onPublicHome={onPublicHome} {...timetable} />}
+          <div className="workspace-breadcrumb"><span>مساحة العمل</span><ArrowLeft size={13} /><b>{currentPage.label}</b></div>
+          {role === 'Admin' && <AdminContent page={page} user={user} onNavigate={setPage} onRailwayChange={onReloadSchedules} />}
+          {role !== 'Admin' && <>
+            <PageHeading eyebrow={details.label} title={currentPage.label} />
+            <div className="workspace-dashboard">
+              {role === 'StationOfficer' && (page === 'reports' ? <OfficerReports /> : <OfficerWorkspace />)}
+              {role === 'Passenger' && <>
+                {page === 'overview' && <JourneySearch onBookings={() => setPage('bookings')} />}
+                {page === 'bookings' && <BookingHistory />}
+                {page === 'tickets' && <TicketHistory />}
+                {page === 'payments' && <PaymentHistory />}
+                {page === 'notifications' && <NotificationHistory />}
+              </>}
+            </div>
+          </>}
         </main>
       </div>
     </div>
@@ -150,72 +163,6 @@ function AdminContent({ page, user, onNavigate, onRailwayChange }: {
       <ActionCard icon={<CalendarDays size={20} />} title="الجداول والتعريفات" text="ضبط الرحلات والأسعار حسب المسار والدرجة." state="فتح القسم" onClick={() => onNavigate('schedules')} />
       <ActionCard icon={<Users size={20} />} title="موظفو المحطات" text="إدارة حسابات الموظفين والمحطات المسندة إليهم." state="بانتظار API الإدارة" onClick={() => onNavigate('staff')} disabled />
     </div>
-  </>
-}
-
-function OfficerContent({ page, user, onNavigate }: { page: string; user: SignedInUser; onNavigate: (page: string) => void }) {
-  if (page === 'reports') return <>
-    <PageHeading eyebrow="تقارير المحطة" title="تسجيل حركة قطار"><span className="workspace-role-pill"><MapPin size={15} /> موظف محطة</span></PageHeading>
-    <section className="workspace-report-panel">
-      <div className="workspace-report-icon"><ClipboardList size={23} /></div>
-      <div><h2>سجّل حدثًا عند وصول القطار</h2><p>أنواع الأحداث المعتمدة في النظام: وصول، مغادرة، ومرور. يجب أن يرتبط البلاغ بمحطة ووقته الفعلي.</p></div>
-      <div className="workspace-event-types"><span><CircleDot size={16} /> وصول</span><span><ArrowUpLeft size={16} /> مغادرة</span><span><TrainFront size={16} /> مرور</span></div>
-      <div className="workspace-api-note"><AlertCircle size={18} /><p><b>التسجيل غير متاح بعد:</b> لا توجد واجهة API لقراءة الرحلات أو حفظ تقارير المحطات. لم يُرسل أي بلاغ.</p></div>
-    </section>
-  </>
-
-  return <>
-    <PageHeading eyebrow="التشغيل الميداني" title="متابعة حركة المحطة"><span className="workspace-role-pill"><MapPin size={15} /> موظف محطة</span></PageHeading>
-    <section className="workspace-welcome workspace-officer-welcome">
-      <div><p>مرحبًا، {user.fullName}</p><h2>سجّل حركة القطارات بدقة</h2><span>أرسل أحداث الوصول والمغادرة والمرور لتحديث حالة الرحلة.</span></div>
-      <Clock3 size={47} strokeWidth={1.3} />
-    </section>
-    <div className="workspace-section-heading"><div><h2>مهام المحطة</h2><p>التقارير مرتبطة بالمحطة المسندة لحساب الموظف.</p></div></div>
-    <div className="workspace-action-grid workspace-officer-cards">
-      <ActionCard icon={<CircleDot size={20} />} title="تسجيل الوصول" text="أثبت وقت وصول القطار إلى المحطة." state="تفاصيل المهمة" onClick={() => onNavigate('reports')} />
-      <ActionCard icon={<ArrowUpLeft size={20} />} title="تسجيل المغادرة" text="سجّل وقت مغادرة القطار بعد التوقف." state="تفاصيل المهمة" onClick={() => onNavigate('reports')} />
-      <ActionCard icon={<TrainFront size={20} />} title="تسجيل المرور" text="أثبت مرور القطار بمحطة من دون توقف." state="تفاصيل المهمة" onClick={() => onNavigate('reports')} />
-    </div>
-    <div className="workspace-api-note"><AlertCircle size={18} /><p><b>حالة الربط:</b> الـ API لا يوفّر قراءة محطة الحساب أو الرحلات أو حفظ التقارير حتى الآن. لذلك إجراءات التسجيل معروضة حسب التوثيق لكنها غير مفعّلة بعد.</p></div>
-  </>
-}
-
-function PassengerContent({ page, onPublicHome, timetableStatus, scheduleCount, stationCount, onReloadSchedules }: TimetableProps & {
-  page: string
-  onPublicHome: () => void
-}) {
-  if (page === 'bookings') return <>
-    <PageHeading eyebrow="رحلاتك" title="حجوزاتي"><span className="workspace-readonly"><FileText size={15} /> حساب المسافر</span></PageHeading>
-    <section className="workspace-empty-bookings">
-      <span className="workspace-empty-icon"><FileText size={23} /></span>
-      <h2>عرض الحجوزات غير متاح بعد</h2>
-      <p>الـ API يدعم إنشاء الحجز وإلغاءه، لكنه لا يوفّر قائمة بحجوزاتك أو تفاصيلها حتى الآن.</p>
-      <button type="button" className="workspace-primary-button" onClick={onPublicHome}><Search size={17} /> استكشف الجداول الدورية</button>
-    </section>
-  </>
-
-  return <>
-    <PageHeading eyebrow="مساحة المسافر" title="رحلاتك وحجوزاتك"><span className="workspace-role-pill"><BadgeCheck size={15} /> مسافر</span></PageHeading>
-    <section className="workspace-welcome workspace-passenger-welcome">
-      <div><p>أهلًا بك</p><h2>ابدأ باختيار وجهتك</h2><span>اعثر على جدول القطار المناسب لرحلتك.</span></div>
-      <TrainFront size={47} strokeWidth={1.3} />
-    </section>
-    <div className="workspace-passenger-stats">
-      <div><span>جداول دورية متاحة</span><b>{timetableStatus === 'ready' ? scheduleCount : '—'}</b><small>من الجداول المسجلة في النظام</small></div>
-      <div><span>المحطات المتاحة في البحث</span><b>{timetableStatus === 'ready' ? stationCount : '—'}</b><small>محطات القيام والوصول في الجداول الدورية</small></div>
-    </div>
-    {timetableStatus === 'loading' && <p className="workspace-message" role="status">جارٍ تحميل إحصاءات الجداول…</p>}
-    {timetableStatus === 'error' && <div className="workspace-message workspace-error">
-      <span role="alert">تعذّر تحميل إحصاءات الجداول.</span>
-      <button className="workspace-primary-button" type="button" onClick={onReloadSchedules}>حاول مرة تانية</button>
-    </div>}
-    {timetableStatus === 'ready' && scheduleCount === 0 &&
-      <p className="workspace-message" role="status">لا توجد جداول قطارات متاحة حاليًا.</p>}
-    <section className="workspace-trip-panel">
-      <div className="workspace-trip-copy"><span className="workspace-trip-icon"><Search size={20} /></span><div><h2>ابحث في مواعيد القطارات</h2><p>اختر محطة القيام والوصول أو ابحث برقم القطار. البحث متاح بدون تسجيل دخول.</p></div></div>
-      <button type="button" className="workspace-primary-button" onClick={onPublicHome}>فتح البحث <ArrowUpLeft size={17} /></button>
-    </section>
-    <div className="workspace-api-note"><AlertCircle size={18} /><p><b>تنبيه</b> البحث الحالي يعرض جداول دورية بدون تاريخ سفر. البحث عن رحلة بتاريخ محدد ومتابعتها غير متاحين بعد.</p></div>
   </>
 }
 

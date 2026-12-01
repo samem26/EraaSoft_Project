@@ -864,6 +864,38 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 .workspace-editor-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 3px; }
 
+.workspace-dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+.workspace-dashboard-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px 19px; }
+
+.workspace-dashboard-form label, .workspace-dashboard-date { display: grid; gap: 5px; color: #59665f; font-size: 11px; font-weight: 600; }
+
+.workspace-dashboard-form label { flex: 1 1 155px; min-width: 0; }
+
+.workspace-dashboard-form input, .workspace-dashboard-form select, .workspace-dashboard-date input { width: 100%; min-width: 0; height: 40px; padding: 0 10px; color: var(--ink); border: 1px solid #dce2de; border-radius: 10px; background: var(--surface); font: inherit; font-size: 13px; }
+
+.workspace-dashboard-date { flex: 0 0 auto; }
+
+.workspace-dashboard-date input { min-width: 125px; }
+
+.workspace-dashboard-tools { display: flex; align-items: center; gap: 6px; min-height: 40px; color: #59665f; font-size: 11px; }
+
+.workspace-dashboard button:disabled { opacity: .55; cursor: default; }
+
+.workspace-dashboard-table:focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: -2px; }
+
+.workspace-dashboard-table td:has(button), .workspace-stop-times { white-space: nowrap; }
+
+.workspace-stop-times { display: grid; gap: 3px; }
+
+.workspace-stop-times bdi, .workspace-event-summary { color: var(--workspace-accent); }
+
+.workspace-event-summary { margin-bottom: 4px; }
+
+.workspace-history-group h3 { margin: 0; padding: 13px 19px; color: #344139; border-bottom: 1px solid #edf0ed; font-size: 13px; }
+
+.workspace-history-group + .workspace-history-group { border-top: 1px solid #edf0ed; }
+
 .swal2-container.workspace-alert-container.swal2-backdrop-show { background: rgba(31,22,26,.55); backdrop-filter: blur(2px); }
 
 .swal2-popup.workspace-alert { direction: rtl; width: min(420px, 100%); color: var(--ink); border: 1px solid #e3e8e4; border-radius: 16px; background: var(--surface); font-family: inherit; }

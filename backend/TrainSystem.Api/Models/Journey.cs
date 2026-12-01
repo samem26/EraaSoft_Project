@@ -26,11 +26,16 @@ public class Journey
 
     internal static DateOnly TodayInEgypt()
     {
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, EgyptTimeZone()));
+    }
+
+    internal static TimeZoneInfo EgyptTimeZone()
+    {
         if (!TimeZoneInfo.TryFindSystemTimeZoneById("Africa/Cairo", out var timeZone))
         {
             timeZone = TimeZoneInfo.FindSystemTimeZoneById("Egypt Standard Time");
         }
 
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timeZone));
+        return timeZone;
     }
 }

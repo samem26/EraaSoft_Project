@@ -236,9 +236,6 @@ function App() {
       user={currentUser}
       onLogout={handleLogout}
       onPublicHome={() => setWorkspaceOpen(false)}
-      timetableStatus={timetableStatus}
-      scheduleCount={schedules.length}
-      stationCount={stations.length}
       onReloadSchedules={reloadSchedules}
     />
   }

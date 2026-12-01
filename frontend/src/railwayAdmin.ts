@@ -146,38 +146,3 @@ export function displayField(field: Field, row: RailwayRow, lookups: Lookups): s
   if (field.type === 'time') return String(value).slice(0, 5)
   return String(value)
 }
-
-const apiRoot = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '')
-
-const messages: Record<string, string> = {
-  'This journey has active tickets.': 'لا يمكن إلغاء رحلة لها تذاكر سارية.',
-  'Stops cannot be changed for a journey with tickets.': 'لا يمكن تعديل محطات رحلة لها تذاكر مسجلة.',
-  'Stops cannot be changed for a past or non-scheduled journey.': 'يمكن تعديل محطات الرحلات المجدولة التي لم تبدأ فقط.',
-  'Scheduled stop times must be in the future.': 'أدخل موعد توقف في المستقبل.',
-  "Scheduled times must follow the journey's stop order.": 'رتّب أوقات التوقف حسب ترتيب المحطات.',
-  "The station must belong to the journey's route.": 'اختر محطة على مسار الرحلة.',
-  'Supply a scheduled arrival or departure.': 'أدخل وقت الوصول أو المغادرة.',
-  'The new capacity would exclude a reserved seat.': 'السعة الجديدة لا تتسع لجميع المقاعد المحجوزة.',
-  'A same-day arrival must be after departure.': 'يجب أن يكون الوصول بعد القيام عند اختيار نفس اليوم.',
-  'Railway data is being updated. Try again.': 'يجري تحديث بيانات الشبكة. حاول مرة أخرى.',
-  'Seats are being updated. Try again.': 'يجري تحديث المقاعد. حاول مرة أخرى.',
-}
-
-export async function railwayRequest(path: string, options: RequestInit = {}) {
-  const response = await fetch(`${apiRoot}/${path}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${sessionStorage.getItem('trains.accessToken') ?? ''}`,
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-    },
-  })
-  if (response.ok) return response
-  const message = (await response.text()).trim()
-  if (messages[message]) throw new Error(messages[message])
-  if (response.status === 401) throw new Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.')
-  if (response.status === 403) throw new Error('هذا الإجراء متاح لمدير النظام فقط.')
-  if (response.status === 404) throw new Error('هذا السجل غير موجود أو تم حذفه.')
-  if (response.status === 409) throw new Error('يتعارض هذا الإجراء مع سجل مكرر أو بيانات مرتبطة به.')
-  if (response.status === 400) throw new Error('راجع البيانات المدخلة وتأكد من صحة الحقول والقيم المرتبطة.')
-  throw new Error('تعذّر إتمام الطلب. حاول مرة أخرى.')
-}

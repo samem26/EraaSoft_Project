@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { AlertCircle, ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, ClipboardList, FileText, MapPin, Pencil, Plus, Route, Search, Tag, TrainFront, Trash2, X } from 'lucide-react'
 import Swal from 'sweetalert2'
-import 'sweetalert2/dist/sweetalert2.min.css'
+import { errorText, workspaceAlert as alert, workspaceRequest as railwayRequest } from './workspaceApi'
 import {
-  displayField, managementSections, railwayRequest, resources, rowLabel,
+  displayField, managementSections, resources, rowLabel,
   type Field, type Lookups, type ManagementSection, type RailwayRow, type ResourceKey,
 } from './railwayAdmin'
 
@@ -12,29 +12,6 @@ const icons = {
   schedules: CalendarDays, journeys: FileText, journeystops: ClipboardList, fares: Tag,
 }
 const pageSize = 15
-
-const alert = Swal.mixin({
-  target: '.workspace-admin',
-  heightAuto: false,
-  buttonsStyling: false,
-  confirmButtonText: 'حسنًا',
-  cancelButtonText: 'إلغاء',
-  customClass: {
-    container: 'workspace-alert-container',
-    popup: 'workspace-alert',
-    title: 'workspace-alert-title',
-    htmlContainer: 'workspace-alert-text',
-    actions: 'workspace-alert-actions',
-    confirmButton: 'workspace-primary-button',
-    cancelButton: 'workspace-public-link',
-  },
-  willOpen: (popup) => { popup.dir = 'rtl' },
-})
-
-function errorText(error: unknown) {
-  if (error instanceof TypeError) return 'تعذّر الاتصال بالخادم. حاول مرة أخرى.'
-  return error instanceof Error ? error.message : 'تعذّر إتمام الطلب.'
-}
 
 export default function RailwayManagement({ section, onChange }: { section: ManagementSection; onChange: () => void }) {
   const available = managementSections[section]

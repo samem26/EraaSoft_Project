@@ -16,6 +16,65 @@ public class BookingService : IBookingService
         _dbContext = dbContext;
     }
 
+    public async Task<BookingOptionsResponse?> GetBookingOptionsAsync(
+        int journeyId, int originStationId, int destinationStationId)
+    {
+        var journey = await _dbContext.Journeys.AsNoTracking()
+            .Include(item => item.Train)
+            .Include(item => item.JourneyStops)
+            .FirstOrDefaultAsync(item => item.Id == journeyId);
+        var origin = journey?.JourneyStops.FirstOrDefault(stop => stop.StationId == originStationId);
+        var destination = journey?.JourneyStops.FirstOrDefault(stop => stop.StationId == destinationStationId);
+        if (journey == null || origin == null || destination == null || origin.StopOrder >= destination.StopOrder)
+        {
+            return null;
+        }
+
+        var classNames = Enum.GetNames<TravelClass>();
+        var fares = await GetSegmentFares(journey.Train.TrainTypeId, originStationId, destinationStationId)
+            .Where(fare => classNames.Contains(fare.TravelClass))
+            .OrderBy(fare => fare.TravelClass)
+            .Select(fare => new BookingFare
+            {
+                TravelClass = fare.TravelClass,
+                Price = fare.Price,
+                PriceMax = fare.PriceMax
+            })
+            .ToListAsync();
+
+        var options = new BookingOptionsResponse { Capacity = journey.Train.Capacity, Fares = fares };
+        if (journey.Status != JourneyStatus.Scheduled)
+        {
+            options.UnavailableReason = "This journey is not available for booking.";
+        }
+        else if (await IsBookingClosedAsync(journey, origin))
+        {
+            options.UnavailableReason = "Booking is closed for this journey segment.";
+        }
+        else if (options.Capacity == null)
+        {
+            options.UnavailableReason = "Train capacity is unknown for this journey.";
+        }
+        else if (fares.Count == 0)
+        {
+            options.UnavailableReason = "Fare not found for this journey segment and travel class.";
+        }
+        else
+        {
+            options.ReservedSeatNumbers = await GetReservedSeats(journeyId, origin.StopOrder, destination.StopOrder)
+                .Where(seat => seat >= 1 && seat <= options.Capacity.Value)
+                .Distinct()
+                .OrderBy(seat => seat)
+                .ToListAsync();
+            if (options.ReservedSeatNumbers.Count >= options.Capacity.Value)
+            {
+                options.UnavailableReason = "No seats are available on this journey segment.";
+            }
+        }
+
+        return options;
+    }
+
     public async Task<(BookingResponse? Response, string? Error)> CreateBookingAsync(
         string userId,
         BookingRequest request)
@@ -88,43 +147,21 @@ public class BookingService : IBookingService
             return (null, "Destination must be after origin.");
         }
 
-        if (originStop.ScheduledDeparture == null ||
-            originStop.ScheduledDeparture.Value <= DateTime.UtcNow)
+        if (await IsBookingClosedAsync(journey, originStop))
         {
             return (null, "Booking is closed for this journey segment.");
         }
 
-        var journeyStops = _dbContext.JourneyStops.Where(stop => stop.JourneyId == journey.Id);
-        var activeSegments =
-            from bookedTicket in _dbContext.Tickets
-            where bookedTicket.JourneyId == journey.Id &&
-                  bookedTicket.SeatNumber == request.SeatNumber &&
-                  !bookedTicket.IsCancelled
-            join stop in journeyStops on bookedTicket.OriginStationId equals stop.StationId into ticketOrigins
-            from origin in ticketOrigins.DefaultIfEmpty()
-            join stop in journeyStops on bookedTicket.DestinationStationId equals stop.StationId into ticketDestinations
-            from destination in ticketDestinations.DefaultIfEmpty()
-            select new { Origin = origin, Destination = destination };
-
-        // Adjacent segments can share a seat. Unresolvable tickets keep the seat reserved.
-        bool seatAlreadyBooked = await activeSegments.AnyAsync(segment =>
-            segment.Origin == null ||
-            segment.Destination == null ||
-            segment.Origin.StopOrder >= segment.Destination.StopOrder ||
-            (segment.Origin.StopOrder < destinationStop.StopOrder &&
-             segment.Destination.StopOrder > originStop.StopOrder));
+        bool seatAlreadyBooked = await GetReservedSeats(journey.Id, originStop.StopOrder, destinationStop.StopOrder)
+            .AnyAsync(seat => seat == request.SeatNumber);
 
         if (seatAlreadyBooked)
         {
             return (null, "This seat is already booked for part of this journey segment.");
         }
 
-        Fare? fare = await _dbContext.Fares
-            .FirstOrDefaultAsync(f =>
-                f.TrainTypeId == journey.Train.TrainTypeId &&
-                f.OriginStationId == request.OriginStationId &&
-                f.DestinationStationId == request.DestinationStationId &&
-                f.TravelClass == travelClassName);
+        Fare? fare = await GetSegmentFares(journey.Train.TrainTypeId, request.OriginStationId, request.DestinationStationId)
+            .FirstOrDefaultAsync(item => item.TravelClass == travelClassName);
 
         if (fare == null)
         {
@@ -260,5 +297,42 @@ public class BookingService : IBookingService
         await transaction.CommitAsync();
 
         return null;
+    }
+
+    private async Task<bool> IsBookingClosedAsync(Journey journey, JourneyStop origin)
+    {
+        if (origin.ScheduledDeparture == null || origin.ScheduledDeparture.Value <= DateTime.UtcNow ||
+            origin.ActualDeparture.HasValue || journey.JourneyStops.Any(stop => stop.StopOrder > origin.StopOrder &&
+                (stop.ActualArrival.HasValue || stop.ActualDeparture.HasValue)))
+        {
+            return true;
+        }
+
+        return await _dbContext.StationReports.AnyAsync(report =>
+            report.JourneyStop.JourneyId == journey.Id &&
+            (report.JourneyStop.StopOrder > origin.StopOrder || (report.JourneyStopId == origin.Id &&
+                (report.EventType == StationEventType.Departure || report.EventType == StationEventType.Passage))));
+    }
+
+    private IQueryable<Fare> GetSegmentFares(int trainTypeId, int originStationId, int destinationStationId)
+    {
+        return _dbContext.Fares.Where(fare => fare.TrainTypeId == trainTypeId &&
+            fare.OriginStationId == originStationId && fare.DestinationStationId == destinationStationId);
+    }
+
+    private IQueryable<int> GetReservedSeats(int journeyId, int originOrder, int destinationOrder)
+    {
+        var stops = _dbContext.JourneyStops.Where(stop => stop.JourneyId == journeyId);
+
+        // Adjacent segments can share a seat. Unresolvable tickets keep the seat reserved.
+        return from ticket in _dbContext.Tickets
+               where ticket.JourneyId == journeyId && !ticket.IsCancelled
+               join stop in stops on ticket.OriginStationId equals stop.StationId into origins
+               from origin in origins.DefaultIfEmpty()
+               join stop in stops on ticket.DestinationStationId equals stop.StationId into destinations
+               from destination in destinations.DefaultIfEmpty()
+               where origin == null || destination == null || origin.StopOrder >= destination.StopOrder ||
+                     (origin.StopOrder < destinationOrder && destination.StopOrder > originOrder)
+               select ticket.SeatNumber;
     }
 }

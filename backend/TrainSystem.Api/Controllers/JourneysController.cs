@@ -6,6 +6,7 @@ using TrainSystem.Api.Models;
 using TrainSystem.Api.Models.Enums;
 using TrainSystem.Api.Models.Railway;
 using TrainSystem.Api.Repositories;
+using TrainSystem.Api.Services;
 
 namespace TrainSystem.Api.Controllers;
 
@@ -38,6 +39,71 @@ public class JourneysController : ControllerBase
         }
 
         return Ok(journey);
+    }
+
+    [Authorize(Roles = "Passenger")]
+    [HttpGet("search")]
+    public async Task<IActionResult> Search([FromQuery] int originStationId, [FromQuery] int destinationStationId,
+        [FromQuery] DateOnly? date)
+    {
+        if (originStationId <= 0 || destinationStationId <= 0 || originStationId == destinationStationId ||
+            date == null || date == DateOnly.MinValue)
+        {
+            return BadRequest("Choose two different stations and a journey date.");
+        }
+
+        var journeys = await (
+            from origin in _context.JourneyStops
+            join destination in _context.JourneyStops on origin.JourneyId equals destination.JourneyId
+            where origin.StationId == originStationId && destination.StationId == destinationStationId &&
+                origin.StopOrder < destination.StopOrder && origin.Journey.JourneyDate == date.Value
+            orderby origin.ScheduledDeparture ?? origin.ScheduledArrival, origin.JourneyId
+            select new
+            {
+                origin.JourneyId,
+                origin.Journey.JourneyDate,
+                origin.Journey.Train.TrainNumber,
+                TrainType = origin.Journey.Train.TrainType.Name,
+                OriginStation = origin.Station.Name,
+                DestinationStation = destination.Station.Name,
+                origin.Journey.Status,
+                origin.ScheduledDeparture,
+                destination.ScheduledArrival
+            }).ToListAsync();
+
+        return Ok(journeys.Select(journey => new
+        {
+            journey.JourneyId,
+            journey.JourneyDate,
+            journey.TrainNumber,
+            journey.TrainType,
+            journey.OriginStation,
+            journey.DestinationStation,
+            Status = journey.Status.ToString(),
+            ScheduledDeparture = journey.ScheduledDeparture.HasValue
+                ? DateTime.SpecifyKind(journey.ScheduledDeparture.Value, DateTimeKind.Utc) : (DateTime?)null,
+            ScheduledArrival = journey.ScheduledArrival.HasValue
+                ? DateTime.SpecifyKind(journey.ScheduledArrival.Value, DateTimeKind.Utc) : (DateTime?)null
+        }));
+    }
+
+    [Authorize(Roles = "Passenger")]
+    [HttpGet("{id:int}/availability")]
+    public async Task<IActionResult> GetAvailability(int id, [FromQuery] int originStationId,
+        [FromQuery] int destinationStationId, [FromServices] IBookingService bookingService)
+    {
+        if (id <= 0 || originStationId <= 0 || destinationStationId <= 0 || originStationId == destinationStationId)
+        {
+            return BadRequest("Choose a journey and two different stations.");
+        }
+
+        var options = await bookingService.GetBookingOptionsAsync(id, originStationId, destinationStationId);
+        if (options == null)
+        {
+            return NotFound("This journey does not serve the selected segment.");
+        }
+
+        return Ok(options);
     }
 
     [Authorize(Roles = "Admin")]
