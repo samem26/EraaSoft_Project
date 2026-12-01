@@ -1,11 +1,10 @@
-using TrainSystem.Api.Models.Enums;
-
 namespace TrainSystem.Api.Models;
 
 public class Fare
 {
     public int Id { get; set; }
-    public TravelClass TravelClass { get; set; }
+    // Keep historical database labels readable without assigning them a current class.
+    public string TravelClass { get; set; } = string.Empty;
     public decimal Price { get; set; }
     public decimal? PriceMax { get; set; }
 

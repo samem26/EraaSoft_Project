@@ -56,11 +56,33 @@ public static class DbInitializer
         ("3023", 500, "Russian AC")
     ];
 
+    public static async Task SeedAsync(ApplicationDbContext context, IConfiguration configuration, ILogger logger)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        if (!await context.AcquireTransactionLockAsync(ApplicationDbContext.RailwayDataLock))
+        {
+            throw new InvalidOperationException("Could not lock railway data for initialization.");
+        }
+
+        await SeedStationsAsync(context);
+        await SeedCairoAlexandriaRouteAsync(context);
+        await SeedTrainTypesAsync(context);
+        await SeedTrainsAsync(context);
+        await SeedJourneysAsync(context);
+        await SeedFaresAsync(context, configuration, logger);
+        await transaction.CommitAsync();
+    }
+
     public static async Task SeedStationsAsync(ApplicationDbContext context)
     {
+        var stationsByName = StationNames.Index(await context.Stations.ToListAsync());
         foreach (var station in Stations)
         {
-            if (!await context.Stations.AnyAsync(s => s.Name == station.Name))
+            if (stationsByName.TryGetValue(station.Name, out Station? existing))
+            {
+                existing.City ??= station.City;
+            }
+            else
             {
                 context.Stations.Add(new Station
                 {
@@ -84,10 +106,7 @@ public static class DbInitializer
             return;
         }
 
-        string[] stationNames = Stations.Select(s => s.Name).ToArray();
-        var stationIds = await context.Stations
-            .Where(s => stationNames.Contains(s.Name))
-            .ToDictionaryAsync(s => s.Name, s => s.Id, StringComparer.OrdinalIgnoreCase);
+        var stationsByName = StationNames.Index(await context.Stations.ToListAsync());
 
         if (route is null)
         {
@@ -95,11 +114,11 @@ public static class DbInitializer
             context.Routes.Add(route);
         }
 
-        for (int i = 0; i < stationNames.Length; i++)
+        for (int i = 0; i < Stations.Length; i++)
         {
             route.RouteStations.Add(new RouteStation
             {
-                StationId = stationIds[stationNames[i]],
+                StationId = stationsByName[Stations[i].Name].Id,
                 StopOrder = i + 1
             });
         }
@@ -109,9 +128,10 @@ public static class DbInitializer
 
     public static async Task SeedTrainTypesAsync(ApplicationDbContext context)
     {
+        var trainTypesByName = await LoadTrainTypesByNameAsync(context);
         foreach (var trainType in TrainTypes)
         {
-            if (!await context.TrainTypes.AnyAsync(t => t.Name == trainType.Name))
+            if (!trainTypesByName.ContainsKey(trainType.Name))
             {
                 context.TrainTypes.Add(new TrainType
                 {
@@ -124,21 +144,45 @@ public static class DbInitializer
         await context.SaveChangesAsync();
     }
 
+    internal static async Task<Dictionary<string, TrainType>> LoadTrainTypesByNameAsync(
+        ApplicationDbContext context, CancellationToken cancellationToken = default)
+    {
+        var trainTypes = await context.TrainTypes.OrderBy(t => t.Id).ToListAsync(cancellationToken);
+        var byName = new Dictionary<string, TrainType>(StringComparer.OrdinalIgnoreCase);
+        foreach (var trainType in trainTypes)
+        {
+            byName.TryAdd(trainType.Name, trainType);
+        }
+
+        return byName;
+    }
+
     public static async Task SeedTrainsAsync(ApplicationDbContext context)
     {
-        var trainTypeIds = await context.TrainTypes
-            .ToDictionaryAsync(t => t.Name, t => t.Id, StringComparer.OrdinalIgnoreCase);
+        var trainTypesByName = await LoadTrainTypesByNameAsync(context);
+        string[] trainNumbers = Trains.Select(t => t.TrainNumber).ToArray();
+        var existingTrains = await context.Trains
+            .Where(t => trainNumbers.Contains(t.TrainNumber))
+            .Select(t => new { Train = t, HasJourneys = t.Journeys.Any() })
+            .ToDictionaryAsync(t => t.Train.TrainNumber);
 
         foreach (var train in Trains)
         {
-            if (!await context.Trains.AnyAsync(t => t.TrainNumber == train.TrainNumber))
+            int trainTypeId = trainTypesByName[train.TrainTypeName].Id;
+            if (!existingTrains.TryGetValue(train.TrainNumber, out var existing))
             {
                 context.Trains.Add(new Train
                 {
                     TrainNumber = train.TrainNumber,
                     Capacity = train.Capacity,
-                    TrainTypeId = trainTypeIds[train.TrainTypeName]
+                    TrainTypeId = trainTypeId
                 });
+            }
+            else if (existing.Train.Capacity is null && !existing.HasJourneys)
+            {
+                // The import can create the train before the dated booking journeys are seeded.
+                existing.Train.Capacity = train.Capacity;
+                existing.Train.TrainTypeId = trainTypeId;
             }
         }
 
@@ -170,10 +214,7 @@ public static class DbInitializer
 
         var route = await context.Routes.SingleAsync(r => r.Name == CairoAlexandriaRoute);
         var trains = await context.Trains.ToDictionaryAsync(t => t.TrainNumber);
-        var stationIds = await context.RouteStations
-            .Where(rs => rs.RouteId == route.Id)
-            .Select(rs => new { rs.Station.Name, rs.StationId })
-            .ToDictionaryAsync(rs => rs.Name, rs => rs.StationId, StringComparer.OrdinalIgnoreCase);
+        var stationIds = await LoadRouteStationIdsAsync(context, route.Id);
 
         var journeySeeds = new[]
         {
@@ -305,13 +346,8 @@ public static class DbInitializer
             .Select(r => r.Id)
             .SingleAsync();
 
-        var stationIds = await context.RouteStations
-            .Where(rs => rs.RouteId == routeId)
-            .Select(rs => new { rs.Station.Name, rs.StationId })
-            .ToDictionaryAsync(rs => rs.Name, rs => rs.StationId, StringComparer.OrdinalIgnoreCase);
-
-        var trainTypeIds = await context.TrainTypes
-            .ToDictionaryAsync(t => t.Name, t => t.Id, StringComparer.OrdinalIgnoreCase);
+        var stationIds = await LoadRouteStationIdsAsync(context, routeId);
+        var trainTypesByName = await LoadTrainTypesByNameAsync(context);
 
         int[] routeStationIds = stationIds.Values.ToArray();
         var storedFares = await context.Fares
@@ -319,19 +355,22 @@ public static class DbInitializer
                         routeStationIds.Contains(f.DestinationStationId))
             .Select(f => new { f.TrainTypeId, f.OriginStationId, f.DestinationStationId, f.TravelClass })
             .ToListAsync();
-        var fareKeys = storedFares
-            .Select(f => (f.TrainTypeId, f.OriginStationId, f.DestinationStationId, f.TravelClass))
-            .ToHashSet();
+        var fareKeys = new HashSet<(int TrainTypeId, int OriginStationId, int DestinationStationId, TravelClass TravelClass)>();
+        foreach (var fare in storedFares)
+        {
+            if (TravelClassNames.TryParse(fare.TravelClass, out TravelClass travelClass))
+            {
+                fareKeys.Add((fare.TrainTypeId, fare.OriginStationId, fare.DestinationStationId, travelClass));
+            }
+        }
 
         foreach (var entry in configuration.GetSection("FareSeed").GetChildren())
         {
-            if (!trainTypeIds.TryGetValue(entry["TrainType"] ?? string.Empty, out int trainTypeId) ||
-                !stationIds.TryGetValue(entry["Origin"] ?? string.Empty, out int originId) ||
-                !stationIds.TryGetValue(entry["Destination"] ?? string.Empty, out int destinationId) ||
+            if (!trainTypesByName.TryGetValue(entry["TrainType"] ?? string.Empty, out TrainType? trainType) ||
+                !stationIds.TryGetValue(StationNames.Key(entry["Origin"] ?? string.Empty), out int originId) ||
+                !stationIds.TryGetValue(StationNames.Key(entry["Destination"] ?? string.Empty), out int destinationId) ||
                 originId == destinationId ||
-                !Enum.TryParse(entry["TravelClass"], true, out TravelClass travelClass) ||
-                !Enum.IsDefined(travelClass) ||
-                !string.Equals(entry["TravelClass"], travelClass.ToString(), StringComparison.OrdinalIgnoreCase) ||
+                !TravelClassNames.TryParse(entry["TravelClass"], out TravelClass travelClass) ||
                 !decimal.TryParse(entry["Price"], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal price) ||
                 price < 0 || price > 99_999_999.99m || decimal.Round(price, 2) != price)
             {
@@ -339,14 +378,14 @@ public static class DbInitializer
                 continue;
             }
 
-            if (fareKeys.Add((trainTypeId, originId, destinationId, travelClass)))
+            if (fareKeys.Add((trainType.Id, originId, destinationId, travelClass)))
             {
                 context.Fares.Add(new Fare
                 {
-                    TrainTypeId = trainTypeId,
+                    TrainTypeId = trainType.Id,
                     OriginStationId = originId,
                     DestinationStationId = destinationId,
-                    TravelClass = travelClass,
+                    TravelClass = travelClass.ToString(),
                     Price = price
                 });
             }
@@ -357,20 +396,32 @@ public static class DbInitializer
         int cairoId = stationIds["Cairo"];
         int alexandriaId = stationIds["Alexandria"];
 
-        foreach (var trainTypeName in Trains.Select(t => t.TrainTypeName).Distinct())
+        string[] trainNumbers = Trains.Select(t => t.TrainNumber).ToArray();
+        var bookingTrainTypes = await context.Trains
+            .Where(t => trainNumbers.Contains(t.TrainNumber))
+            .Select(t => new { t.TrainTypeId, t.TrainType.Name })
+            .Distinct()
+            .ToListAsync();
+        foreach (var trainType in bookingTrainTypes)
         {
-            int trainTypeId = trainTypeIds[trainTypeName];
-            var missingClasses = Enum.GetValues<TravelClass>()
-                .Where(travelClass => !fareKeys.Contains((trainTypeId, cairoId, alexandriaId, travelClass)))
-                .ToArray();
-
-            if (missingClasses.Length > 0)
+            if (!fareKeys.Any(f => f.TrainTypeId == trainType.TrainTypeId &&
+                                  f.OriginStationId == cairoId && f.DestinationStationId == alexandriaId))
             {
                 logger.LogWarning(
-                    "Missing Cairo to Alexandria base fares for {TrainType} classes {TravelClasses}. Supply verified fares for the classes offered.",
-                    trainTypeName,
-                    string.Join(", ", missingClasses));
+                    "Missing Cairo to Alexandria base fares for {TrainType}. Supply verified fares for the current classes offered.",
+                    trainType.Name);
             }
         }
+    }
+
+    private static async Task<Dictionary<string, int>> LoadRouteStationIdsAsync(
+        ApplicationDbContext context, int routeId)
+    {
+        var stations = await context.RouteStations
+            .Where(rs => rs.RouteId == routeId)
+            .Select(rs => rs.Station)
+            .ToListAsync();
+        return StationNames.Index(stations)
+            .ToDictionary(pair => pair.Key, pair => pair.Value.Id, StringComparer.OrdinalIgnoreCase);
     }
 }

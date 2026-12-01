@@ -26,12 +26,11 @@ public class BookingService : IBookingService
         }
 
         string? className = request.TravelClass?.Trim();
-        if (!Enum.TryParse(className, true, out TravelClass travelClass) ||
-            !Enum.IsDefined(travelClass) ||
-            !string.Equals(className, travelClass.ToString(), StringComparison.OrdinalIgnoreCase))
+        if (!TravelClassNames.TryParse(className, out TravelClass travelClass))
         {
             return (null, "Invalid travel class.");
         }
+        string travelClassName = travelClass.ToString();
 
         if (request.SeatNumber <= 0)
         {
@@ -63,7 +62,12 @@ public class BookingService : IBookingService
             return (null, "This journey is not available for booking.");
         }
 
-        if (request.SeatNumber > journey.Train.Capacity)
+        if (journey.Train.Capacity is not int capacity)
+        {
+            return (null, "Train capacity is unknown for this journey.");
+        }
+
+        if (request.SeatNumber > capacity)
         {
             return (null, "Seat number exceeds train capacity.");
         }
@@ -120,7 +124,7 @@ public class BookingService : IBookingService
                 f.TrainTypeId == journey.Train.TrainTypeId &&
                 f.OriginStationId == request.OriginStationId &&
                 f.DestinationStationId == request.DestinationStationId &&
-                f.TravelClass == travelClass);
+                f.TravelClass == travelClassName);
 
         if (fare == null)
         {
@@ -138,7 +142,7 @@ public class BookingService : IBookingService
         var ticket = new Ticket
         {
             SeatNumber = request.SeatNumber,
-            TravelClass = travelClass,
+            TravelClass = travelClassName,
             PricePaid = fare.Price,
             IsCancelled = false,
             JourneyId = journey.Id,
@@ -174,7 +178,7 @@ public class BookingService : IBookingService
             OriginStation = originStop.Station.Name,
             DestinationStation = destinationStop.Station.Name,
             SeatNumber = ticket.SeatNumber,
-            TravelClass = travelClass.ToString(),
+            TravelClass = travelClassName,
             Price = fare.Price,
             BookingStatus = booking.Status.ToString(),
             PaymentStatus = payment.Status.ToString()

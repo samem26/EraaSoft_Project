@@ -158,12 +158,7 @@ if (app.Environment.IsDevelopment())
 
         await dbContext.Database.MigrateAsync();
 
-        await DbInitializer.SeedStationsAsync(dbContext);
-        await DbInitializer.SeedCairoAlexandriaRouteAsync(dbContext);
-        await DbInitializer.SeedTrainTypesAsync(dbContext);
-        await DbInitializer.SeedTrainsAsync(dbContext);
-        await DbInitializer.SeedJourneysAsync(dbContext);
-        await DbInitializer.SeedFaresAsync(dbContext, app.Configuration, app.Logger);
+        await DbInitializer.SeedAsync(dbContext, app.Configuration, app.Logger);
     }
 }
 

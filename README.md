@@ -74,9 +74,11 @@ The repository is private, so you must have access to it.
 
 > **Database Configuration:** Set `ConnectionStrings:DefaultConnection` for `TrainSystem.Api` using .NET User Secrets, providing your SQL Server address, database name, username, and password. The connection-string setting is defined in `backend/TrainSystem.Api/appsettings.json`.
 
-Development startup applies schema migrations before seeding the configured database. `SupportSegmentBasedSeatReuse` normalizes legacy travel classes and stops if both names for the same fare key exist. Resolve those fare records before retrying the migration. EF Core tools use a design-time context with no connection string by default.
+Development startup applies schema migrations before seeding the configured database. For SQL script deployments, generate a full idempotent migration script with `dotnet ef migrations script 0 --idempotent --project backend/TrainSystem.Api`. The import migrations sort before `SupportSegmentBasedSeatReuse`, so a script starting at that booking migration skips them. EF Core tools use a design-time context with no connection string by default.
 
-For Cairo–Alexandria fare seeding, add verified fares to the `FareSeed` array in development configuration. Each entry takes `TrainType`, `Origin`, and `Destination` by name, `TravelClass` as `First`, `Second`, or `Third`, and a numeric `Price` in EGP. Supply a fare for each supported station pair and class. Existing fares are kept, and missing end-to-end fares are reported in the startup logs.
+For Cairo–Alexandria fare seeding, add verified fares to the `FareSeed` array in development configuration. Each entry takes `TrainType`, `Origin`, and `Destination` by name, a current `TravelClass` value (`FirstAirConditioned`, `SecondAirConditioned`, `ThirdAirConditioned`, `ThirdVentilated`, `Vip`, `Talgo`, or `Sleeper`), and a numeric `Price` in EGP. Supply a fare for each supported station pair and class. If initialization and import supply different prices for the same fare key, the stored price is kept. Import can fill a missing `PriceMax` when the base prices agree. Startup logs report missing end-to-end fares.
+
+Legacy class labels remain on historical tickets and fares. New bookings require fares verified for a current class. The existing `SupportSegmentBasedSeatReuse` migration normalizes `FirstClass`, `SecondClass`, and `ThirdClass` spellings and stops if a fare key already exists under both legacy spellings. Resolve those duplicate keys before retrying that migration. Rolling back nullable capacity requires a verified capacity for every train.
 
 ### 3. Run the Application
 

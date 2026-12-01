@@ -114,6 +114,13 @@ namespace TrainSystem.Api.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                IF EXISTS (SELECT 1 FROM [Trains] WHERE [Capacity] IS NULL)
+                BEGIN
+                    THROW 51003, 'Assign verified train capacities before rolling back nullable capacity.', 1;
+                END;
+                """);
+
             migrationBuilder.DropTable(
                 name: "TrainScheduleTemplates");
 
@@ -134,7 +141,6 @@ namespace TrainSystem.Api.Migrations
                 table: "Trains",
                 type: "int",
                 nullable: false,
-                defaultValue: 0,
                 oldClrType: typeof(int),
                 oldType: "int",
                 oldNullable: true);

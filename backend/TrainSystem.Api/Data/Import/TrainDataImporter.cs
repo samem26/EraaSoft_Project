@@ -20,9 +20,13 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
         JourneyImportFile[] journeyFiles = await ReadFilesAsync<JourneyImportFile>(journeysDirectory, cancellationToken);
         PriceImportFile[] priceFiles = await ReadFilesAsync<PriceImportFile>(pricesDirectory, cancellationToken);
 
-        List<TrainType> trainTypes = await dbContext.TrainTypes.ToListAsync(cancellationToken);
-        Dictionary<string, TrainType> trainTypesByName = trainTypes.ToDictionary(type => type.Name, StringComparer.OrdinalIgnoreCase);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        if (!await dbContext.AcquireTransactionLockAsync(ApplicationDbContext.RailwayDataLock))
+        {
+            throw new InvalidOperationException("Could not lock railway data for import.");
+        }
+
+        var trainTypesByName = await DbInitializer.LoadTrainTypesByNameAsync(dbContext, cancellationToken);
 
         var journeys = journeyFiles.SelectMany(file => file.Journeys).ToList();
         var prices = priceFiles.SelectMany(file => file.Prices).ToList();
@@ -39,8 +43,7 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
                     Required(price.OriginStation, "originStation"),
                     Required(price.Destination, "destination")
                 }))
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Select(name => name.Trim())
+            .Select(StationNames.Key)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -60,15 +63,15 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
                 throw new InvalidDataException($"Train type '{typeName}' is missing from TrainTypes.");
             }
 
-            string originName = Required(journey.OriginStation, "originStation");
-            string destinationName = Required(journey.DestinationStation, "destinationStation");
+            string originName = StationNames.Key(Required(journey.OriginStation, "originStation"));
+            string destinationName = StationNames.Key(Required(journey.DestinationStation, "destinationStation"));
             if (!stationMap.StationsByName.TryGetValue(originName, out Station? origin) ||
                 !stationMap.StationsByName.TryGetValue(destinationName, out Station? destination))
             {
                 throw new InvalidDataException($"A station for train {trainNumber} was not resolved.");
             }
 
-            if (string.Equals(origin.Name, destination.Name, StringComparison.OrdinalIgnoreCase))
+            if (origin.Id == destination.Id)
             {
                 throw new InvalidDataException($"Train {trainNumber} has identical origin and destination stations.");
             }
@@ -79,10 +82,6 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
                 dbContext.Trains.Add(train);
                 trainsByNumber.Add(trainNumber, train);
                 newTrains++;
-            }
-            else
-            {
-                train.TrainTypeId = trainType.Id;
             }
 
             string scheduleKind = Required(journey.ScheduleKind, "scheduleKind");
@@ -132,16 +131,21 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
             .Where(price => price.SourcePriceBand is "Exact" or "LowerOrdinaryFare" or "HigherPremiumFare")
             .GroupBy(price => new FareImportKey(
                 Required(price.TrainType, "trainType"),
-                Required(price.OriginStation, "originStation").Trim(),
-                Required(price.Destination, "destination").Trim(),
+                StationNames.Key(Required(price.OriginStation, "originStation")),
+                StationNames.Key(Required(price.Destination, "destination")),
                 Required(price.TravelClass, "travelClass")),
                 FareImportKeyComparer.Instance)
             .ToArray();
 
-        var existingFares = await dbContext.Fares.ToListAsync(cancellationToken);
-        var faresByKey = existingFares.ToDictionary(
-            fare => new FareKey(fare.TrainTypeId, fare.OriginStationId, fare.DestinationStationId, fare.TravelClass),
-            FareKeyComparer.Instance);
+        var existingFares = await dbContext.Fares.OrderBy(f => f.Id).ToListAsync(cancellationToken);
+        var faresByKey = new Dictionary<FareKey, Fare>();
+        foreach (var fare in existingFares)
+        {
+            if (TravelClassNames.TryParse(fare.TravelClass, out TravelClass travelClass))
+            {
+                faresByKey.TryAdd(new FareKey(fare.TrainTypeId, fare.OriginStationId, fare.DestinationStationId, travelClass), fare);
+            }
+        }
         int newFares = 0;
 
         foreach (IGrouping<FareImportKey, PriceImportRecord> group in fareGroups)
@@ -152,7 +156,7 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
                 throw new InvalidDataException($"Train type '{source.TrainType}' is missing from TrainTypes.");
             }
 
-            if (!Enum.TryParse(source.TravelClass, ignoreCase: true, out TravelClass travelClass))
+            if (!TravelClassNames.TryParse(source.TravelClass, out TravelClass travelClass))
             {
                 throw new InvalidDataException($"Unknown travel class '{source.TravelClass}'.");
             }
@@ -179,19 +183,21 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
                 .Max();
 
             var fareKey = new FareKey(trainType.Id, origin.Id, destination.Id, travelClass);
-            if (faresByKey.TryGetValue(fareKey, out Fare? fare))
+            if (faresByKey.TryGetValue(fareKey, out Fare? existingFare))
             {
-                fare.Price = basePrice.Price;
-                fare.PriceMax = maximumPrice;
+                if (existingFare.Price == basePrice.Price)
+                {
+                    existingFare.PriceMax ??= maximumPrice;
+                }
             }
             else
             {
-                fare = new Fare
+                var fare = new Fare
                 {
                     TrainTypeId = trainType.Id,
                     OriginStationId = origin.Id,
                     DestinationStationId = destination.Id,
-                    TravelClass = travelClass,
+                    TravelClass = travelClass.ToString(),
                     Price = basePrice.Price,
                     PriceMax = maximumPrice
                 };
@@ -205,13 +211,13 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
         await transaction.CommitAsync(cancellationToken);
 
         return new TrainDataImportResult(
-            stationMap.StationsByName.Count,
+            stationMap.TotalStationCount,
             newStationCount,
             trainsByNumber.Count,
             newTrains,
             schedulesByKey.Count,
             newSchedules,
-            faresByKey.Count,
+            existingFares.Count + newFares,
             newFares,
             prices.Count(price => !IsStationPrice(price)));
     }
@@ -219,7 +225,7 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
     private async Task<StationImportResult> EnsureStationsAsync(string[] names, CancellationToken cancellationToken)
     {
         List<Station> stations = await dbContext.Stations.ToListAsync(cancellationToken);
-        var byName = stations.ToDictionary(station => station.Name.Trim(), StringComparer.OrdinalIgnoreCase);
+        var byName = StationNames.Index(stations);
         int added = 0;
 
         foreach (string name in names)
@@ -236,7 +242,7 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return new StationImportResult(byName, added);
+        return new StationImportResult(byName, stations.Count + added, added);
     }
 
     private static async Task<TFile[]> ReadFilesAsync<TFile>(string directory, CancellationToken cancellationToken)
@@ -291,7 +297,7 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
     private static string ScheduleKey(TrainScheduleTemplate schedule) =>
         $"{schedule.TrainId}|{schedule.OriginStationId}|{schedule.DestinationStationId}|{schedule.DepartureTime:HH:mm}";
 
-    private sealed record StationImportResult(Dictionary<string, Station> StationsByName, int NewStationCount);
+    private sealed record StationImportResult(Dictionary<string, Station> StationsByName, int TotalStationCount, int NewStationCount);
 
     private sealed record FareImportKey(string TrainType, string OriginStation, string Destination, string TravelClass);
 
@@ -312,17 +318,6 @@ public sealed class TrainDataImporter(ApplicationDbContext dbContext)
             StringComparer.OrdinalIgnoreCase.GetHashCode(key.OriginStation),
             StringComparer.OrdinalIgnoreCase.GetHashCode(key.Destination),
             StringComparer.OrdinalIgnoreCase.GetHashCode(key.TravelClass));
-    }
-
-    private sealed class FareKeyComparer : IEqualityComparer<FareKey>
-    {
-        public static FareKeyComparer Instance { get; } = new();
-
-        public bool Equals(FareKey? x, FareKey? y) => x is not null && y is not null && x.TrainTypeId == y.TrainTypeId &&
-            x.OriginStationId == y.OriginStationId && x.DestinationStationId == y.DestinationStationId &&
-            x.TravelClass == y.TravelClass;
-
-        public int GetHashCode(FareKey key) => HashCode.Combine(key.TrainTypeId, key.OriginStationId, key.DestinationStationId, key.TravelClass);
     }
 
     private sealed class JourneyImportFile

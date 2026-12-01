@@ -1,12 +1,11 @@
-using TrainSystem.Api.Models.Enums;
-
 namespace TrainSystem.Api.Models;
 
 public class Ticket
 {
     public int Id { get; set; }
     public int SeatNumber { get; set; }
-    public TravelClass TravelClass { get; set; }
+    // A ticket keeps the class label recorded when it was issued.
+    public string TravelClass { get; set; } = string.Empty;
 
     public decimal PricePaid { get; set; }
 
