@@ -824,6 +824,60 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 .workspace-primary-button:hover { filter: brightness(.92); }
 
+.workspace-resource-nav { display: flex; gap: 5px; margin-bottom: 13px; padding: 6px; overflow-x: auto; border: 1px solid #e5eae6; border-radius: 12px; background: var(--surface); }
+
+.workspace-resource-nav .workspace-nav-item { min-height: 37px; flex: 0 0 auto; gap: 7px; white-space: nowrap; }
+
+.workspace-management-tools, .workspace-table-actions { display: flex; align-items: center; gap: 8px; }
+
+.workspace-management-filter { display: flex; align-items: center; gap: 12px; padding: 12px 19px; border-bottom: 1px solid #edf0ed; }
+
+.workspace-table-search { display: flex; width: min(100%, 285px); min-height: 36px; align-items: center; gap: 8px; padding: 0 10px; color: var(--workspace-accent); border: 1px solid #e4e9e5; border-radius: 9px; background: #fafbfa; }
+
+.workspace-table-search input { width: 100%; min-width: 0; padding: 5px 0; color: var(--ink); border: 0; background: transparent; font-size: 11px; }
+
+.workspace-table-actions button, .workspace-table-pagination button { min-height: 32px; white-space: nowrap; }
+
+.workspace-management .workspace-table-wrap:focus-visible { outline: 2px solid #ca8792; outline-offset: -2px; }
+
+.workspace-panel-footer.workspace-table-scroll-note { display: none; }
+
+.workspace-table-pagination { justify-content: space-between; }
+
+.workspace-management button:disabled, .workspace-editor button:disabled { opacity: .55; cursor: default; }
+
+.workspace-editor { width: min(560px, calc(100vw - 32px)); border-radius: 16px; }
+
+.workspace-editor-body { padding: 24px; }
+
+.workspace-editor h2 { margin: 10px 0 15px; font-size: 21px; }
+
+.workspace-editor-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+.workspace-editor-field { display: grid; gap: 5px; }
+
+.workspace-editor-form label { margin: 0; }
+
+.workspace-editor-form input, .workspace-editor-form select { width: 100%; min-width: 0; height: 40px; padding: 0 10px; color: var(--ink); border: 1px solid #dce2de; border-radius: 10px; background: var(--surface); font-size: 13px; }
+
+.workspace-editor-form .login-error, .workspace-editor-actions { grid-column: 1 / -1; }
+
+.workspace-editor-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 3px; }
+
+.swal2-container.workspace-alert-container.swal2-backdrop-show { background: rgba(31,22,26,.55); backdrop-filter: blur(2px); }
+
+.swal2-popup.workspace-alert { direction: rtl; width: min(420px, 100%); color: var(--ink); border: 1px solid #e3e8e4; border-radius: 16px; background: var(--surface); font-family: inherit; }
+
+.workspace-alert .swal2-icon { margin: 20px auto 0; font-size: .7rem; }
+
+.workspace-alert .workspace-alert-title { color: #29342f; font-size: 20px; }
+
+.workspace-alert .workspace-alert-text { color: #718079; font-size: 13px; line-height: 1.8; }
+
+.workspace-alert .workspace-alert-actions { gap: 8px; }
+
+.workspace-alert .swal2-validation-message { color: #842d40; background: #fbedef; font-size: 12px; }
+
 .workspace-empty-bookings { display: grid; justify-items: center; padding: 50px 22px; border: 1px dashed #dce4dd; border-radius: 14px; background: #fff; text-align: center; }
 
 .workspace-empty-icon { display: grid; width: 55px; height: 55px; place-items: center; color: var(--workspace-accent); border-radius: 16px; background: var(--workspace-accent-soft); }
@@ -906,6 +960,13 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .workspace-event-types span { padding: 8px 9px; font-size: 10px; }
   .workspace-report-panel > .workspace-api-note { grid-column: 1 / -1; }
   .workspace-table th, .workspace-table td { padding-inline: 13px; }
+  .workspace-management-filter { padding-inline: 13px; }
+  .workspace-management-tools { flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+  .workspace-panel-footer.workspace-table-scroll-note { display: flex; }
+  .workspace-resource-nav .workspace-nav-item { font-size: 10px; }
+  .workspace-editor-body { padding: 19px; }
+  .workspace-editor-form { grid-template-columns: 1fr; }
+  .workspace-editor h2 { font-size: 20px; }
   .workspace-empty-bookings { padding: 38px 18px; }
   .login-dialog { width: min(460px, calc(100vw - 24px)); border-radius: 19px; }
   .login-layout { grid-template-columns: 1fr; min-height: 0; }

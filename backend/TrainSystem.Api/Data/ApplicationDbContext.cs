@@ -60,6 +60,25 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         return true;
     }
 
+    // Hold the same locks used by booking while an itinerary is being edited.
+    internal async Task<bool> LockJourneySeatsAsync(
+        int journeyId, CancellationToken cancellationToken, int firstSeatNumber = 1)
+    {
+        int? capacity = await Journeys.Where(journey => journey.Id == journeyId)
+            .Select(journey => journey.Train.Capacity)
+            .FirstOrDefaultAsync(cancellationToken);
+        for (long seat = firstSeatNumber; seat <= capacity.GetValueOrDefault(); seat++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!await LockSeatAsync(journeyId, (int)seat))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     internal async Task<bool> AcquireTransactionLockAsync(string resource)
     {
         var results = await Database.SqlQuery<int>($"""

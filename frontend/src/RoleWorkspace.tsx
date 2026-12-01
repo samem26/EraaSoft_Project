@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
   ArrowUpLeft,
   BadgeCheck,
   CalendarDays,
-  CheckCircle2,
   CircleDot,
   ClipboardList,
   Clock3,
@@ -19,6 +18,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { TimetableStatus } from './schedules'
+import RailwayManagement from './RailwayManagement'
 
 export type SignedInUser = {
   id: string
@@ -39,10 +39,6 @@ type Props = TimetableProps & {
   onLogout: () => void
   onPublicHome: () => void
 }
-
-type Station = { id: number; name: string; city: string | null }
-
-const apiRoot = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '')
 
 const roleDetails: Record<Role, { title: string; subtitle: string; label: string }> = {
   Admin: { title: 'إدارة الشبكة', subtitle: 'إدارة بيانات المحطات والقطارات والجداول.', label: 'مدير النظام' },
@@ -111,7 +107,7 @@ export default function RoleWorkspace({ user, onLogout, onPublicHome, ...timetab
 
         <main className="workspace-content">
           <div className="workspace-breadcrumb"><span>مساحة العمل</span><ArrowLeft size={13} /><b>{pages.find((item) => item.id === page)?.label}</b></div>
-          {role === 'Admin' && <AdminContent page={page} user={user} onNavigate={setPage} />}
+          {role === 'Admin' && <AdminContent page={page} user={user} onNavigate={setPage} onRailwayChange={timetable.onReloadSchedules} />}
           {role === 'StationOfficer' && <OfficerContent page={page} user={user} onNavigate={setPage} />}
           {role === 'Passenger' && <PassengerContent page={page} onPublicHome={onPublicHome} {...timetable} />}
         </main>
@@ -124,9 +120,20 @@ function PageHeading({ eyebrow, title, children }: { eyebrow: string; title: str
   return <div className="workspace-page-heading"><div><span>{eyebrow}</span><h1>{title}</h1></div>{children}</div>
 }
 
-function AdminContent({ page, user, onNavigate }: { page: string; user: SignedInUser; onNavigate: (page: string) => void }) {
-  if (page === 'stations') return <StationsPage user={user} />
-  if (page !== 'overview') return <UnavailablePage title={page === 'fleet' ? 'القطارات والمسارات' : page === 'schedules' ? 'الجداول والتعريفات' : 'موظفو المحطات'} detail="مسؤولية الإدارة تشمل إدارة هذا القسم، لكن الـ API الحالي لا يوفّر نقاط قراءة أو تعديل له بعد." />
+function AdminContent({ page, user, onNavigate, onRailwayChange }: {
+  page: string
+  user: SignedInUser
+  onNavigate: (page: string) => void
+  onRailwayChange: () => void
+}) {
+  if (page === 'stations' || page === 'fleet' || page === 'schedules') {
+    const heading = page === 'stations' ? 'المحطات المسجلة' : page === 'fleet' ? 'القطارات والمسارات' : 'الجداول والتعريفات'
+    return <>
+      <PageHeading eyebrow="بيانات الشبكة" title={heading} />
+      <RailwayManagement key={page} section={page} onChange={onRailwayChange} />
+    </>
+  }
+  if (page === 'staff') return <UnavailablePage title="موظفو المحطات" detail="إدارة حسابات موظفي المحطات غير متاحة حاليًا." />
 
   return <>
     <PageHeading eyebrow="إدارة التشغيل" title="إدارة شبكة القطارات">
@@ -138,43 +145,11 @@ function AdminContent({ page, user, onNavigate }: { page: string; user: SignedIn
     </section>
     <div className="workspace-section-heading"><div><h2>أقسام الإدارة</h2><p>تُعرض الأقسام وفق صلاحيات ومسؤوليات المدير.</p></div></div>
     <div className="workspace-action-grid">
-      <ActionCard icon={<MapPin size={20} />} title="المحطات" text="استعراض المحطات المسجلة في النظام." state="متاح للعرض" onClick={() => onNavigate('stations')} />
-      <ActionCard icon={<TrainFront size={20} />} title="القطارات والمسارات" text="إدارة القطارات وأنواعها وخطوط السير." state="بانتظار API الإدارة" onClick={() => onNavigate('fleet')} disabled />
-      <ActionCard icon={<CalendarDays size={20} />} title="الجداول والتعريفات" text="ضبط الرحلات والأسعار حسب المسار والدرجة." state="بانتظار API الإدارة" onClick={() => onNavigate('schedules')} disabled />
+      <ActionCard icon={<MapPin size={20} />} title="المحطات" text="إدارة المحطات المسجلة في النظام." state="فتح القسم" onClick={() => onNavigate('stations')} />
+      <ActionCard icon={<TrainFront size={20} />} title="القطارات والمسارات" text="إدارة القطارات وأنواعها وخطوط السير." state="فتح القسم" onClick={() => onNavigate('fleet')} />
+      <ActionCard icon={<CalendarDays size={20} />} title="الجداول والتعريفات" text="ضبط الرحلات والأسعار حسب المسار والدرجة." state="فتح القسم" onClick={() => onNavigate('schedules')} />
       <ActionCard icon={<Users size={20} />} title="موظفو المحطات" text="إدارة حسابات الموظفين والمحطات المسندة إليهم." state="بانتظار API الإدارة" onClick={() => onNavigate('staff')} disabled />
     </div>
-    <div className="workspace-api-note"><AlertCircle size={18} /><p><b>حالة الربط:</b> المتاح حاليًا هو استعراض المحطات. إنشاء البيانات وتعديلها يحتاج endpoints إدارية غير موجودة في الـ API بعد.</p></div>
-  </>
-}
-
-function StationsPage({ user }: { user: SignedInUser }) {
-  const [stations, setStations] = useState<Station[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-    fetch(`${apiRoot}/stations`, { headers: { Authorization: `Bearer ${sessionStorage.getItem('trains.accessToken') ?? ''}` } })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('تعذر تحميل المحطات من الخادم.')
-        return response.json() as Promise<Station[]>
-      })
-      .then((items) => { if (active) setStations(items) })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'حدث خطأ أثناء تحميل المحطات.') })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [user.id])
-
-  return <>
-    <PageHeading eyebrow="بيانات الشبكة" title="المحطات المسجلة"><span className="workspace-readonly"><CheckCircle2 size={15} /> عرض فقط</span></PageHeading>
-    <section className="workspace-data-panel">
-      <header><div><h2>قائمة المحطات</h2><p>بيانات مباشرة من النظام.</p></div><span className="workspace-count">{loading ? '…' : stations.length} محطة</span></header>
-      {loading ? <div className="workspace-message"><span className="workspace-spinner" /> جارٍ تحميل المحطات…</div>
-        : error ? <div className="workspace-message workspace-error"><AlertCircle size={18} />{error}</div>
-          : stations.length === 0 ? <div className="workspace-message">لا توجد محطات مسجلة.</div>
-            : <div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>المحطة</th><th>المحافظة</th><th>المعرّف</th></tr></thead><tbody>{stations.map((station) => <tr key={station.id}><td><span className="station-table-name"><MapPin size={16} />{station.name}</span></td><td>{station.city || '—'}</td><td><code>{station.id}</code></td></tr>)}</tbody></table></div>}
-      <div className="workspace-panel-footer"><ShieldCheck size={15} /> لا تتوفر صلاحيات تعديل المحطات من الـ API الحالي.</div>
-    </section>
   </>
 }
 

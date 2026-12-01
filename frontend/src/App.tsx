@@ -162,6 +162,10 @@ function App() {
   }
 
   function reloadSchedules() {
+    setSchedules([])
+    setSelectedStations(null)
+    setSearchedFor(null)
+    setSelectedScheduleId(null)
     setTimetableStatus('loading')
     setLoadAttempt((attempt) => attempt + 1)
   }

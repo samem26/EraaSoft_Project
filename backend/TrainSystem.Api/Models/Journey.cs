@@ -23,4 +23,14 @@ public class Journey
     public ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
 
     public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
+
+    internal static DateOnly TodayInEgypt()
+    {
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById("Africa/Cairo", out var timeZone))
+        {
+            timeZone = TimeZoneInfo.FindSystemTimeZoneById("Egypt Standard Time");
+        }
+
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timeZone));
+    }
 }

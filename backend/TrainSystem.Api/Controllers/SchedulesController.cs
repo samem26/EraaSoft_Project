@@ -1,17 +1,30 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TrainSystem.Api.Data;
+using TrainSystem.Api.Models;
+using TrainSystem.Api.Models.Railway;
+using TrainSystem.Api.Repositories;
 
 namespace TrainSystem.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class SchedulesController(ApplicationDbContext context) : ControllerBase
+public class SchedulesController : ControllerBase
 {
+    private readonly ApplicationDbContext _context;
+    private readonly IRepository<TrainScheduleTemplate> _repository;
+
+    public SchedulesController(ApplicationDbContext context, IRepository<TrainScheduleTemplate> repository)
+    {
+        _context = context;
+        _repository = repository;
+    }
+
     [HttpGet]
     public async Task<ActionResult<List<ScheduleResponse>>> GetAll(CancellationToken cancellationToken)
     {
-        var schedules = await context.TrainScheduleTemplates
+        var schedules = await _context.TrainScheduleTemplates
             .AsNoTracking()
             .OrderBy(schedule => schedule.DepartureTime)
             .ThenBy(schedule => schedule.Id)
@@ -32,6 +45,122 @@ public class SchedulesController(ApplicationDbContext context) : ControllerBase
             .ToListAsync(cancellationToken);
 
         return Ok(schedules);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<TrainScheduleTemplate>> GetById(int id)
+    {
+        var schedule = await _repository.GetByIdAsync(id);
+        if (schedule == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(schedule);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost]
+    public async Task<ActionResult<TrainScheduleTemplate>> Create(ScheduleRequest request)
+    {
+        var error = await ValidateScheduleAsync(request, 0);
+        if (error != null)
+        {
+            return error;
+        }
+
+        var schedule = new TrainScheduleTemplate
+        {
+            TrainId = request.TrainId,
+            OriginStationId = request.OriginStationId,
+            DestinationStationId = request.DestinationStationId,
+            DepartureTime = request.DepartureTime.GetValueOrDefault(),
+            ArrivalTime = request.ArrivalTime.GetValueOrDefault(),
+            ArrivalDayOffset = request.ArrivalDayOffset,
+            ScheduleKind = request.ScheduleKind.Trim()
+        };
+
+        await _repository.AddAsync(schedule);
+        await _repository.SaveChangesAsync();
+        return CreatedAtAction(nameof(GetById), new { id = schedule.Id }, schedule);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, ScheduleRequest request)
+    {
+        var schedule = await _repository.GetByIdAsync(id);
+        if (schedule == null)
+        {
+            return NotFound();
+        }
+
+        var error = await ValidateScheduleAsync(request, id);
+        if (error != null)
+        {
+            return error;
+        }
+
+        schedule.TrainId = request.TrainId;
+        schedule.OriginStationId = request.OriginStationId;
+        schedule.DestinationStationId = request.DestinationStationId;
+        schedule.DepartureTime = request.DepartureTime.GetValueOrDefault();
+        schedule.ArrivalTime = request.ArrivalTime.GetValueOrDefault();
+        schedule.ArrivalDayOffset = request.ArrivalDayOffset;
+        schedule.ScheduleKind = request.ScheduleKind.Trim();
+        _repository.Update(schedule);
+        await _repository.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var schedule = await _repository.GetByIdAsync(id);
+        if (schedule == null)
+        {
+            return NotFound();
+        }
+
+        _repository.Remove(schedule);
+        await _repository.SaveChangesAsync();
+        return NoContent();
+    }
+
+    private async Task<ActionResult?> ValidateScheduleAsync(ScheduleRequest request, int id)
+    {
+        if (request.OriginStationId == request.DestinationStationId)
+        {
+            return BadRequest("Choose different origin and destination stations.");
+        }
+
+        var departureTime = request.DepartureTime.GetValueOrDefault();
+        var arrivalTime = request.ArrivalTime.GetValueOrDefault();
+        if (request.ArrivalDayOffset == 0 && arrivalTime <= departureTime)
+        {
+            return BadRequest("A same-day arrival must be after departure.");
+        }
+
+        if (!await _context.Trains.AnyAsync(train => train.Id == request.TrainId))
+        {
+            return BadRequest("The train does not exist.");
+        }
+
+        if (!await _context.Stations.AnyAsync(station => station.Id == request.OriginStationId) ||
+            !await _context.Stations.AnyAsync(station => station.Id == request.DestinationStationId))
+        {
+            return BadRequest("The origin or destination station does not exist.");
+        }
+
+        if (await _repository.ExistsAsync(schedule => schedule.Id != id &&
+            schedule.TrainId == request.TrainId && schedule.OriginStationId == request.OriginStationId &&
+            schedule.DestinationStationId == request.DestinationStationId && schedule.DepartureTime == departureTime))
+        {
+            return Conflict("This train already has a schedule for that station pair and departure time.");
+        }
+
+        return null;
     }
 
     public sealed record ScheduleResponse(
