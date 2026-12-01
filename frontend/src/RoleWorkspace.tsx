@@ -18,7 +18,7 @@ import {
   TrainFront,
   Users,
 } from 'lucide-react'
-import { schedules, sourceUpdatedAt } from './schedules'
+import type { TimetableStatus } from './schedules'
 
 export type SignedInUser = {
   id: string
@@ -28,7 +28,13 @@ export type SignedInUser = {
 }
 
 type Role = 'Admin' | 'StationOfficer' | 'Passenger'
-type Props = {
+type TimetableProps = {
+  timetableStatus: TimetableStatus
+  scheduleCount: number
+  stationCount: number
+  onReloadSchedules: () => void
+}
+type Props = TimetableProps & {
   user: SignedInUser
   onLogout: () => void
   onPublicHome: () => void
@@ -48,7 +54,7 @@ function getRole(roles: string[]): Role {
   return (['Admin', 'StationOfficer', 'Passenger'] as const).find((role) => roles.includes(role)) ?? 'Passenger'
 }
 
-export default function RoleWorkspace({ user, onLogout, onPublicHome }: Props) {
+export default function RoleWorkspace({ user, onLogout, onPublicHome, ...timetable }: Props) {
   const role = getRole(user.roles)
   const details = roleDetails[role]
   const [page, setPage] = useState('overview')
@@ -107,7 +113,7 @@ export default function RoleWorkspace({ user, onLogout, onPublicHome }: Props) {
           <div className="workspace-breadcrumb"><span>مساحة العمل</span><ArrowLeft size={13} /><b>{pages.find((item) => item.id === page)?.label}</b></div>
           {role === 'Admin' && <AdminContent page={page} user={user} onNavigate={setPage} />}
           {role === 'StationOfficer' && <OfficerContent page={page} user={user} onNavigate={setPage} />}
-          {role === 'Passenger' && <PassengerContent page={page} onPublicHome={onPublicHome} />}
+          {role === 'Passenger' && <PassengerContent page={page} onPublicHome={onPublicHome} {...timetable} />}
         </main>
       </div>
     </div>
@@ -199,7 +205,10 @@ function OfficerContent({ page, user, onNavigate }: { page: string; user: Signed
   </>
 }
 
-function PassengerContent({ page, onPublicHome }: { page: string; onPublicHome: () => void }) {
+function PassengerContent({ page, onPublicHome, timetableStatus, scheduleCount, stationCount, onReloadSchedules }: TimetableProps & {
+  page: string
+  onPublicHome: () => void
+}) {
   if (page === 'bookings') return <>
     <PageHeading eyebrow="رحلاتك" title="حجوزاتي"><span className="workspace-readonly"><FileText size={15} /> حساب المسافر</span></PageHeading>
     <section className="workspace-empty-bookings">
@@ -217,14 +226,21 @@ function PassengerContent({ page, onPublicHome }: { page: string; onPublicHome: 
       <TrainFront size={47} strokeWidth={1.3} />
     </section>
     <div className="workspace-passenger-stats">
-      <div><span>جداول دورية متاحة</span><b>{schedules.length}</b><small>من بيانات المواعيد المضمّنة</small></div>
-      <div><span>تاريخ تحديث المصدر</span><b className="workspace-date">{new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${sourceUpdatedAt}T00:00:00Z`))}</b><small>قد تختلف عن رحلة اليوم الفعلية</small></div>
+      <div><span>جداول دورية متاحة</span><b>{timetableStatus === 'ready' ? scheduleCount : '—'}</b><small>من الجداول المسجلة في النظام</small></div>
+      <div><span>المحطات المتاحة في البحث</span><b>{timetableStatus === 'ready' ? stationCount : '—'}</b><small>محطات القيام والوصول في الجداول الدورية</small></div>
     </div>
+    {timetableStatus === 'loading' && <p className="workspace-message" role="status">جارٍ تحميل إحصاءات الجداول…</p>}
+    {timetableStatus === 'error' && <div className="workspace-message workspace-error">
+      <span role="alert">تعذّر تحميل إحصاءات الجداول.</span>
+      <button className="workspace-primary-button" type="button" onClick={onReloadSchedules}>حاول مرة تانية</button>
+    </div>}
+    {timetableStatus === 'ready' && scheduleCount === 0 &&
+      <p className="workspace-message" role="status">لا توجد جداول قطارات متاحة حاليًا.</p>}
     <section className="workspace-trip-panel">
       <div className="workspace-trip-copy"><span className="workspace-trip-icon"><Search size={20} /></span><div><h2>ابحث في مواعيد القطارات</h2><p>اختر محطة القيام والوصول أو ابحث برقم القطار. البحث متاح بدون تسجيل دخول.</p></div></div>
       <button type="button" className="workspace-primary-button" onClick={onPublicHome}>فتح البحث <ArrowUpLeft size={17} /></button>
     </section>
-    <div className="workspace-api-note"><AlertCircle size={18} /><p><b>تنبيه:</b> البحث الحالي يعرض جداول دورية ولا يختار تاريخ سفر. البحث عن رحلات فعلية والحجز ومتابعة الرحلة تحتاج endpoints غير متاحة بعد.</p></div>
+    <div className="workspace-api-note"><AlertCircle size={18} /><p><b>تنبيه</b> البحث الحالي يعرض جداول دورية بدون تاريخ سفر. البحث عن رحلة بتاريخ محدد ومتابعتها غير متاحين بعد.</p></div>
   </>
 }
 

@@ -1,56 +1,46 @@
-import firstAirConditioned from '@schedules/FirstAirConditioned.json'
-import secondAirConditioned from '@schedules/SecondAirConditioned.json'
-import sleeper from '@schedules/Sleeper.json'
-import talgo from '@schedules/Talgo.json'
-import thirdAirConditioned from '@schedules/ThirdAirConditioned.json'
-import thirdVentilated from '@schedules/ThirdVentilated.json'
-import vip from '@schedules/Vip.json'
+export type ScheduleStation = {
+  id: number
+  name: string
+}
 
 export type Schedule = {
+  id: number
+  trainId: number
   trainNumber: string
   trainType: string
-  originStation: string
+  originStation: ScheduleStation
+  destinationStation: ScheduleStation
   departureTime: string
-  destinationStation: string
   arrivalTime: string
-  scheduleKind: string
-  intermediateStopsIncluded: boolean
+  arrivalDayOffset: number
 }
 
-type ScheduleFile = { journeys: Schedule[] }
+export type TimetableStatus = 'loading' | 'ready' | 'error'
 
-export const schedules = [
-  firstAirConditioned,
-  secondAirConditioned,
-  sleeper,
-  talgo,
-  thirdAirConditioned,
-  thirdVentilated,
-  vip,
-].flatMap((file) => (file as ScheduleFile).journeys)
+const apiRoot = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '')
 
-export const stations = [...new Set(schedules.flatMap((schedule) => [schedule.originStation, schedule.destinationStation]))]
-  .sort((a, b) => a.localeCompare(b, 'ar'))
-
-export const scheduleTypes: Record<string, string> = {
-  FirstAirConditioned: 'أولى مكيفة',
-  SecondAirConditioned: 'ثانية مكيفة',
-  Sleeper: 'نوم',
-  Talgo: 'تالجو',
-  ThirdAirConditioned: 'ثالثة مكيفة',
-  ThirdVentilated: 'ثالثة تهوية',
-  Vip: 'VIP',
+export async function getSchedules(signal: AbortSignal): Promise<Schedule[]> {
+  const response = await fetch(`${apiRoot}/schedules`, { signal })
+  if (!response.ok) throw new Error('Could not load schedules.')
+  const schedules: Schedule[] = await response.json()
+  if (!Array.isArray(schedules)) throw new Error('Unexpected schedule response.')
+  return schedules
 }
 
-export const sourceUpdatedAt = [
-  firstAirConditioned,
-  secondAirConditioned,
-  sleeper,
-  talgo,
-  thirdAirConditioned,
-  thirdVentilated,
-  vip,
-].reduce((latest, file) => {
-  const retrievedAt = (file as { source: { retrievedAt: string } }).source.retrievedAt
-  return retrievedAt > latest ? retrievedAt : latest
-}, '0000-00-00')
+const trainTypeLabels = new Map([
+  ['firstairconditioned', 'أولى مكيفة'],
+  ['secondairconditioned', 'ثانية مكيفة'],
+  ['thirdairconditioned', 'ثالثة مكيفة'],
+  ['thirdventilated', 'ثالثة تهوية'],
+  ['sleeper', 'نوم'],
+  ['talgo', 'تالجو'],
+  ['vip', 'VIP'],
+  ['russian', 'روسي'],
+  ['russian ac', 'روسي مكيف'],
+  ['spanish ac', 'إسباني مكيف'],
+  ['ordinary', 'عادي'],
+])
+
+export function trainTypeLabel(name: string) {
+  return trainTypeLabels.get(name.toLowerCase()) ?? name
+}

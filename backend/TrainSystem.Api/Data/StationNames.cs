@@ -31,6 +31,12 @@ internal static class StationNames
         ["الإسكندرية"] = "Alexandria"
     };
 
+    private static readonly Dictionary<string, string> ArabicDisplayNames =
+        ArabicAliases.ToDictionary(alias => alias.Value, alias => alias.Key, StringComparer.OrdinalIgnoreCase);
+
+    internal static string ArabicDisplayName(string name) =>
+        ArabicDisplayNames.GetValueOrDefault(name.Trim(), name);
+
     internal static string Key(string name)
     {
         string trimmed = name.Trim();

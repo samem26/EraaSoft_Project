@@ -17,48 +17,40 @@ import {
   TrainFront,
   X,
 } from 'lucide-react'
-import { scheduleTypes, schedules, sourceUpdatedAt, stations, type Schedule } from './schedules'
-import { train163Source, train163Stops, type TrainStop } from './train163Stops'
+import { getSchedules, trainTypeLabel, type Schedule, type ScheduleStation, type TimetableStatus } from './schedules'
 import RoleWorkspace, { type SignedInUser } from './RoleWorkspace'
 
 type SearchMode = 'stations' | 'number'
-
-const dateFormatter = new Intl.DateTimeFormat('ar-EG', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
+type StationPair = { originId: number; destinationId: number }
+type Search = ({ mode: 'stations' } & StationPair) | { mode: 'number'; number: string }
 
 function getMinutes(time: string) {
-  const [clock = '', meridiem = 'AM'] = time.split(' ')
-  const [rawHours = '0', rawMinutes = '0'] = clock.split(':')
-  let hours = Number(rawHours) % 12
-  if (meridiem.toUpperCase() === 'PM') hours += 12
-  return hours * 60 + Number(rawMinutes)
+  const [hours, minutes] = time.split(':', 2).map(Number)
+  return hours * 60 + minutes
 }
 
 function groupRoutes(items: Schedule[]) {
-  const groups = new Map<string, { origin: string; destination: string; count: number }>()
+  const groups = new Map<string, { origin: ScheduleStation; destination: ScheduleStation; count: number }>()
   for (const item of items) {
-    const key = `${item.originStation}::${item.destinationStation}`
+    const key = `${item.originStation.id}:${item.destinationStation.id}`
     const existing = groups.get(key)
     if (existing) existing.count += 1
     else groups.set(key, { origin: item.originStation, destination: item.destinationStation, count: 1 })
   }
-  return [...groups.values()].sort((a, b) => b.count - a.count || a.origin.localeCompare(b.origin, 'ar'))
+  return [...groups.values()].sort((a, b) =>
+    b.count - a.count || a.origin.name.localeCompare(b.origin.name, 'ar') || a.destination.name.localeCompare(b.destination.name, 'ar'))
 }
 
-const routeGroups = groupRoutes(schedules)
-
 function App() {
+  const [schedules, setSchedules] = useState<Schedule[]>([])
+  const [timetableStatus, setTimetableStatus] = useState<TimetableStatus>('loading')
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [mode, setMode] = useState<SearchMode>('stations')
-  const [origin, setOrigin] = useState(stations.includes('القاهرة') ? 'القاهرة' : stations[0] ?? '')
-  const [destination, setDestination] = useState(stations.includes('الإسكندرية') ? 'الإسكندرية' : stations[1] ?? '')
+  const [selectedStations, setSelectedStations] = useState<StationPair | null>(null)
   const [trainNumber, setTrainNumber] = useState('')
-  const [searchedFor, setSearchedFor] = useState<{ mode: SearchMode; origin: string; destination: string; number: string } | null>(null)
+  const [searchedFor, setSearchedFor] = useState<Search | null>(null)
   const resultsRef = useRef<HTMLElement>(null)
-  const [selectedJourney, setSelectedJourney] = useState<Schedule | null>(null)
+  const [selectedScheduleId, setSelectedScheduleId] = useState<number | null>(null)
   const previousScrollY = useRef(0)
   const [loginOpen, setLoginOpen] = useState(false)
   const loginDialogRef = useRef<HTMLDialogElement>(null)
@@ -69,6 +61,20 @@ function App() {
   const [isSignedIn, setIsSignedIn] = useState(() => Boolean(sessionStorage.getItem('trains.accessToken')))
   const [workspaceOpen, setWorkspaceOpen] = useState(() => Boolean(sessionStorage.getItem('trains.accessToken')))
   const [authRestoring, setAuthRestoring] = useState(() => Boolean(sessionStorage.getItem('trains.accessToken')))
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getSchedules(controller.signal)
+      .then((items) => {
+        if (controller.signal.aborted) return
+        setSchedules(items)
+        setTimetableStatus('ready')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setTimetableStatus('error')
+      })
+    return () => controller.abort()
+  }, [loadAttempt])
 
   useEffect(() => {
     const token = sessionStorage.getItem('trains.accessToken')
@@ -100,44 +106,74 @@ function App() {
     if (!loginOpen && dialog.open) dialog.close()
   }, [loginOpen])
 
+  const routeGroups = useMemo(() => groupRoutes(schedules), [schedules])
+  const stationsById = useMemo(() => {
+    const byId = new Map<number, ScheduleStation>()
+    for (const schedule of schedules) {
+      byId.set(schedule.originStation.id, schedule.originStation)
+      byId.set(schedule.destinationStation.id, schedule.destinationStation)
+    }
+    return byId
+  }, [schedules])
+  const stations = useMemo(
+    () => [...stationsById.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar')),
+    [stationsById],
+  )
+  const defaultRoute = routeGroups.at(0)
+  const stationPair = selectedStations ?? (defaultRoute
+    ? { originId: defaultRoute.origin.id, destinationId: defaultRoute.destination.id }
+    : null)
+  const selectedSchedule = schedules.find((schedule) => schedule.id === selectedScheduleId)
+  const canSearch = timetableStatus === 'ready' && schedules.length > 0
+
   const results = useMemo(() => {
     if (!searchedFor) return []
-    const matches = schedules.filter((schedule) => {
-      if (searchedFor.mode === 'number') return schedule.trainNumber === searchedFor.number.trim()
-      return schedule.originStation === searchedFor.origin && schedule.destinationStation === searchedFor.destination
-    })
-    return matches.sort((a, b) => getMinutes(a.departureTime) - getMinutes(b.departureTime))
-  }, [searchedFor])
+    return schedules.filter((schedule) => searchedFor.mode === 'number'
+      ? schedule.trainNumber === searchedFor.number
+      : schedule.originStation.id === searchedFor.originId && schedule.destinationStation.id === searchedFor.destinationId)
+  }, [schedules, searchedFor])
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (mode === 'stations' && (!origin || !destination || origin === destination)) return
-    if (mode === 'number' && !trainNumber.trim()) return
-    setSearchedFor({ mode, origin, destination, number: trainNumber })
+    if (!canSearch) return
+    if (mode === 'stations') {
+      if (!stationPair || stationPair.originId === stationPair.destinationId) return
+      search({ mode: 'stations', ...stationPair })
+    } else {
+      const number = trainNumber.trim()
+      if (number) search({ mode: 'number', number })
+    }
+  }
+
+  function search(criteria: Search) {
+    setSearchedFor(criteria)
     window.setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40)
   }
 
-  function pickRoute(nextOrigin: string, nextDestination: string) {
+  function pickRoute(originId: number, destinationId: number) {
     setMode('stations')
-    setOrigin(nextOrigin)
-    setDestination(nextDestination)
-    setSearchedFor({ mode: 'stations', origin: nextOrigin, destination: nextDestination, number: '' })
-    window.setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40)
+    setSelectedStations({ originId, destinationId })
+    search({ mode: 'stations', originId, destinationId })
   }
 
   function swapStations() {
-    setOrigin(destination)
-    setDestination(origin)
+    if (!stationPair) return
+    setSelectedStations({ originId: stationPair.destinationId, destinationId: stationPair.originId })
   }
 
-  function openJourney(schedule: Schedule) {
-    previousScrollY.current = window.scrollY
-    setSelectedJourney(schedule)
+  function reloadSchedules() {
+    setTimetableStatus('loading')
+    setLoadAttempt((attempt) => attempt + 1)
+  }
+
+  function openSchedule(id: number) {
+    if (!selectedSchedule) previousScrollY.current = window.scrollY
+    setSelectedScheduleId(id)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function returnToResults() {
-    setSelectedJourney(null)
+    setSelectedScheduleId(null)
     window.setTimeout(() => window.scrollTo({ top: previousScrollY.current, behavior: 'smooth' }), 40)
   }
 
@@ -184,7 +220,7 @@ function App() {
     setIsSignedIn(false)
     setWorkspaceOpen(false)
     setSearchedFor(null)
-    setSelectedJourney(null)
+    setSelectedScheduleId(null)
   }
 
   if (workspaceOpen && authRestoring) {
@@ -192,12 +228,20 @@ function App() {
   }
 
   if (workspaceOpen && currentUser) {
-    return <RoleWorkspace user={currentUser} onLogout={handleLogout} onPublicHome={() => setWorkspaceOpen(false)} />
+    return <RoleWorkspace
+      user={currentUser}
+      onLogout={handleLogout}
+      onPublicHome={() => setWorkspaceOpen(false)}
+      timetableStatus={timetableStatus}
+      scheduleCount={schedules.length}
+      stationCount={stations.length}
+      onReloadSchedules={reloadSchedules}
+    />
   }
 
   return (
     <>
-      <header className={`hero-shell${selectedJourney ? ' detail-shell' : ''}`}>
+      <header id="top" className={`hero-shell${selectedSchedule ? ' detail-shell' : ''}`}>
         <div className="page-width">
           <nav className="topbar" aria-label="التنقل الرئيسي">
             <a className="brand" href="#home" aria-label="قطارات مصر — الرئيسية">
@@ -212,15 +256,15 @@ function App() {
             </div>
           </nav>
 
-          {selectedJourney ? (
-            <JourneyHero schedule={selectedJourney} />
+          {selectedSchedule ? (
+            <JourneyHero schedule={selectedSchedule} />
           ) : <>
             <section id="home" className="hero-copy" aria-labelledby="page-title">
               <h1 id="page-title">مواعيد قطارات مصر<br className="desktop-break" /> في مكان واحد</h1>
               <p>اختار محطة القيام والوصول، واعرف مواعيد القطارات المتاحة في الجداول الدورية.</p>
               <div className="hero-meta">
                 <span><ShieldCheck size={15} /> ابحث من غير تسجيل دخول</span>
-                <span><CalendarDays size={15} /> تاريخ تحديث المصدر {dateFormatter.format(new Date(`${sourceUpdatedAt}T00:00:00Z`))}</span>
+                <span><CalendarDays size={15} /> جداول دورية بدون تاريخ سفر</span>
               </div>
             </section>
 
@@ -240,19 +284,23 @@ function App() {
                   <label className="field station-field">
                     <span className="field-icon origin-icon"><CircleDot size={17} strokeWidth={2.6} /></span>
                     <span className="sr-only">محطة القيام</span>
-                    <select value={origin} onChange={(event) => setOrigin(event.target.value)} required aria-label="محطة القيام">
-                      {stations.map((station) => <option key={station} value={station}>{station}</option>)}
+                    <select value={stationPair?.originId ?? ''} onChange={(event) => {
+                      if (stationPair) setSelectedStations({ ...stationPair, originId: Number(event.target.value) })
+                    }} disabled={!canSearch} required aria-label="محطة القيام">
+                      {stations.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}
                     </select>
                     <span className="field-hint">محطة القيام</span>
                   </label>
-                  <button className="swap-button" type="button" onClick={swapStations} aria-label="تبديل محطتي القيام والوصول" title="تبديل المحطات">
+                  <button className="swap-button" type="button" onClick={swapStations} disabled={!canSearch} aria-label="تبديل محطتي القيام والوصول" title="تبديل المحطات">
                     <ArrowLeftRight size={17} />
                   </button>
                   <label className="field station-field">
                     <span className="field-icon destination-icon"><MapPin size={18} strokeWidth={2.5} /></span>
                     <span className="sr-only">محطة الوصول</span>
-                    <select value={destination} onChange={(event) => setDestination(event.target.value)} required aria-label="محطة الوصول">
-                      {stations.map((station) => <option key={station} value={station}>{station}</option>)}
+                    <select value={stationPair?.destinationId ?? ''} onChange={(event) => {
+                      if (stationPair) setSelectedStations({ ...stationPair, destinationId: Number(event.target.value) })
+                    }} disabled={!canSearch} required aria-label="محطة الوصول">
+                      {stations.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}
                     </select>
                     <span className="field-hint">محطة الوصول</span>
                   </label>
@@ -261,33 +309,45 @@ function App() {
                 <label className="field train-number-field">
                   <span className="field-icon origin-icon"><TrainFront size={18} /></span>
                   <span className="sr-only">رقم القطار</span>
-                  <input value={trainNumber} onChange={(event) => setTrainNumber(event.target.value)} inputMode="numeric" placeholder="اكتب رقم القطار" aria-label="رقم القطار" required />
+                  <input value={trainNumber} onChange={(event) => setTrainNumber(event.target.value)} inputMode="numeric" placeholder="اكتب رقم القطار" aria-label="رقم القطار" disabled={!canSearch} required />
                   <span className="field-hint">رقم القطار</span>
                 </label>
               )}
-              <button className="search-button" type="submit" disabled={mode === 'stations' ? !origin || !destination || origin === destination : !trainNumber.trim()}>
+              <button className="search-button" type="submit" disabled={!canSearch || (mode === 'stations'
+                ? !stationPair || stationPair.originId === stationPair.destinationId
+                : !trainNumber.trim())}>
                 <Search size={18} strokeWidth={2.4} /><span>ابحث</span>
               </button>
             </form>
-            {mode === 'stations' && origin === destination && <p className="inline-hint" role="status">اختار محطتين مختلفتين للبحث.</p>}
-            {schedules.length === 0 && <p className="inline-hint" role="status">لا توجد جداول قطارات متاحة حاليًا.</p>}
+            {mode === 'stations' && stationPair && stationPair.originId === stationPair.destinationId &&
+              <p className="inline-hint" role="status">اختار محطتين مختلفتين للبحث.</p>}
+            {timetableStatus === 'loading' && <p className="inline-hint" role="status">جارٍ تحميل جداول القطارات…</p>}
+            {timetableStatus === 'error' &&
+              <div className="inline-hint">
+                <span role="alert">تعذّر تحميل جداول القطارات.</span>{' '}
+                <button className="back-button" type="button" onClick={reloadSchedules}>حاول مرة تانية</button>
+              </div>}
+            {timetableStatus === 'ready' && schedules.length === 0 &&
+              <p className="inline-hint" role="status">لا توجد جداول قطارات متاحة حاليًا.</p>}
             </section>
           </>}
         </div>
       </header>
 
-      {selectedJourney ? (
-        <JourneyDetails schedule={selectedJourney} onBack={returnToResults} onSelect={openJourney} />
+      {selectedSchedule ? (
+        <JourneyDetails schedule={selectedSchedule} schedules={schedules} onBack={returnToResults} onSelect={openSchedule} />
       ) : <main className="page-width main-content">
         {searchedFor && (
           <section className="results-section" ref={resultsRef} aria-live="polite" aria-labelledby="results-title" tabIndex={-1}>
             <div className="section-heading results-heading">
-              <h2 id="results-title">{searchedFor.mode === 'number' ? `قطار رقم ${searchedFor.number}` : `${searchedFor.origin} إلى ${searchedFor.destination}`}</h2>
+              <h2 id="results-title">{searchedFor.mode === 'number'
+                ? `قطار رقم ${searchedFor.number}`
+                : `${stationsById.get(searchedFor.originId)?.name} إلى ${stationsById.get(searchedFor.destinationId)?.name}`}</h2>
               <span className="result-count">{results.length} {results.length === 1 ? 'موعد' : 'مواعيد'}</span>
             </div>
             {results.length > 0 ? (
               <div className="result-list">
-                {results.map((result, index) => <ScheduleCard key={`${result.trainNumber}-${result.trainType}-${index}`} schedule={result} onSelect={openJourney} />)}
+                {results.map((result) => <ScheduleCard key={result.id} schedule={result} onSelect={openSchedule} />)}
               </div>
             ) : (
               <div className="empty-state">
@@ -302,19 +362,19 @@ function App() {
           </section>
         )}
 
-        <section className="routes-section" id="routes" aria-labelledby="routes-title">
+        {routeGroups.length > 0 && <section className="routes-section" id="routes" aria-labelledby="routes-title">
           <div className="section-heading">
             <h2 id="routes-title">مسارات قطارات متاحة</h2>
           </div>
 
           <div className="route-grid" id="route-grid">
             {routeGroups.slice(0, 12).map((route) => (
-              <button className="route-card" key={`${route.origin}-${route.destination}`} type="button" onClick={() => pickRoute(route.origin, route.destination)}>
-                <span className="route-count"><b>{route.count}</b><small>{route.count === 1 ? 'قطار' : 'قطارات'}</small></span>
+              <button className="route-card" key={`${route.origin.id}-${route.destination.id}`} type="button" onClick={() => pickRoute(route.origin.id, route.destination.id)}>
+                <span className="route-count"><b>{route.count}</b><small>{route.count === 1 ? 'موعد' : 'مواعيد'}</small></span>
                 <span className="route-detail">
-                  <span className="route-stop route-origin"><i /><span>من {route.origin}</span></span>
+                  <span className="route-stop route-origin"><i /><span>من {route.origin.name}</span></span>
                   <span className="route-rail" aria-hidden="true" />
-                  <span className="route-stop route-destination"><i /><strong>إلى {route.destination}</strong></span>
+                  <span className="route-stop route-destination"><i /><strong>إلى {route.destination.name}</strong></span>
                 </span>
                 <ArrowUpLeft className="route-open" size={17} aria-hidden="true" />
               </button>
@@ -322,7 +382,7 @@ function App() {
           </div>
 
           <div className="schedule-disclaimer"><Clock3 size={16} /><p>الأعداد بتوضح مواعيد القطارات المسجلة لكل مسار، وممكن تختلف الرحلات حسب يوم السفر.</p></div>
-        </section>
+        </section>}
       </main>}
 
       <dialog ref={loginDialogRef} className="login-dialog" aria-labelledby="login-title" onCancel={(event) => { event.preventDefault(); setLoginOpen(false) }} onClose={() => setLoginOpen(false)}>
@@ -363,28 +423,28 @@ function App() {
         <div className="page-width footer-content">
           <a className="brand footer-brand" href="#home"><span className="brand-mark"><TrainFront size={19} /></span><span className="brand-name">قطارات <b>مصر</b></span></a>
           <p>جداول القطارات المتاحة للضيوف بدون حساب.</p>
-          <a href="https://www.qetarmasr.com/p/data-source" target="_blank" rel="noreferrer">مصدر بيانات المواعيد</a>
+          <a href="#top">العودة للأعلى</a>
         </div>
       </footer>
     </>
   )
 }
 
-function ScheduleCard({ schedule, onSelect }: { schedule: Schedule; onSelect: (schedule: Schedule) => void }) {
+function ScheduleCard({ schedule, onSelect }: { schedule: Schedule; onSelect: (id: number) => void }) {
   return (
-    <article className="schedule-card" role="button" tabIndex={0} onClick={() => onSelect(schedule)} onKeyDown={(event) => {
+    <article className="schedule-card" role="button" tabIndex={0} onClick={() => onSelect(schedule.id)} onKeyDown={(event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
-        onSelect(schedule)
+        onSelect(schedule.id)
       }
     }} aria-label={`عرض تفاصيل قطار ${schedule.trainNumber}`}>
       <div className="schedule-number"><span>قطار</span><strong>{schedule.trainNumber}</strong></div>
       <div className="schedule-main">
-        <span className="schedule-type">{scheduleTypes[schedule.trainType] ?? schedule.trainType}</span>
+        <span className="schedule-type">{trainTypeLabel(schedule.trainType)}</span>
         <div className="schedule-route">
-          <div className="schedule-stop"><i className="stop-dot" /><span><small>قيام</small><strong>{schedule.originStation}</strong><time>{schedule.departureTime}</time></span></div>
+          <div className="schedule-stop"><i className="stop-dot" /><span><small>قيام</small><strong>{schedule.originStation.name}</strong><time>{formatArabicTime(schedule.departureTime)}</time></span></div>
           <div className="schedule-track" aria-hidden="true"><span /></div>
-          <div className="schedule-stop"><i className="stop-dot stop-dot-filled" /><span><small>وصول</small><strong>{schedule.destinationStation}</strong><time>{schedule.arrivalTime}</time></span></div>
+          <div className="schedule-stop"><i className="stop-dot stop-dot-filled" /><span><small>وصول</small><strong>{schedule.destinationStation.name}</strong><time>{formatArabicTime(schedule.arrivalTime)}</time></span></div>
         </div>
       </div>
       <ArrowUpLeft className="schedule-open" size={17} aria-hidden="true" />
@@ -394,34 +454,41 @@ function ScheduleCard({ schedule, onSelect }: { schedule: Schedule; onSelect: (s
 
 function JourneyHero({ schedule }: { schedule: Schedule }) {
   const duration = formatDuration(schedule)
-  const stops = getStopsFor(schedule)
-  const stopSummary = stops ? `${stops.length - 2} محطة توقف` : 'محطتان مسجلتان'
+  const departure = formatArabicTime(schedule.departureTime)
+  const arrival = formatArabicTime(schedule.arrivalTime)
+  const overnight = schedule.arrivalDayOffset > 0
   return (
     <section className="journey-hero" aria-labelledby="journey-title">
       <div className="detail-breadcrumb"><span>مواعيد القطارات</span><ArrowUpLeft size={13} /><span>تفاصيل الرحلة</span></div>
       <h1 id="journey-title">قطار رقم {schedule.trainNumber}</h1>
-      <div className="journey-tags"><span>{scheduleTypes[schedule.trainType] ?? schedule.trainType}</span><span>جدول دوري</span></div>
-      <p className="journey-description">من {schedule.originStation} إلى {schedule.destinationStation} — القيام {schedule.departureTime}، والوصول {schedule.arrivalTime}{isOvernight(schedule) ? ' في اليوم التالي' : ''}.</p>
+      <div className="journey-tags"><span>{trainTypeLabel(schedule.trainType)}</span><span>جدول دوري</span></div>
+      <p className="journey-description">من {schedule.originStation.name} إلى {schedule.destinationStation.name} — القيام {departure}، والوصول {arrival}{overnight ? ' في اليوم التالي' : ''}.</p>
       <div className="journey-glance">
         <div className="glance-status"><span className="status-dot" /> الموعد حسب الجدول الدوري</div>
         <div className="glance-route">
-          <div className="glance-stop"><strong>{schedule.departureTime}</strong><span>قيام {schedule.originStation}</span></div>
+          <div className="glance-stop"><strong>{departure}</strong><span>قيام {schedule.originStation.name}</span></div>
           <div className="glance-track"><span>{duration}</span></div>
-          <div className="glance-stop"><strong>{schedule.arrivalTime}</strong><span>وصول {schedule.destinationStation}{isOvernight(schedule) ? ' · تاني يوم' : ''}</span></div>
+          <div className="glance-stop"><strong>{arrival}</strong><span>وصول {schedule.destinationStation.name}{overnight ? ' · تاني يوم' : ''}</span></div>
         </div>
-        <div className="glance-meta"><span><Route size={15} /> {stopSummary}</span><span><Clock3 size={15} /> مدة الرحلة {duration}</span></div>
+        <div className="glance-meta"><span><Route size={15} /> محطتان مسجلتان</span><span><Clock3 size={15} /> مدة الرحلة {duration}</span></div>
       </div>
     </section>
   )
 }
 
-function JourneyDetails({ schedule, onBack, onSelect }: { schedule: Schedule; onBack: () => void; onSelect: (schedule: Schedule) => void }) {
-  const stops = getStopsFor(schedule)
-  const stopSummary = stops ? `${stops.length - 2} محطة توقف` : 'محطتان'
+function JourneyDetails({ schedule, schedules, onBack, onSelect }: {
+  schedule: Schedule
+  schedules: Schedule[]
+  onBack: () => void
+  onSelect: (id: number) => void
+}) {
   const related = schedules
-    .filter((item) => item.originStation === schedule.originStation && item.destinationStation === schedule.destinationStation && item.trainNumber !== schedule.trainNumber)
-    .sort((a, b) => getMinutes(a.departureTime) - getMinutes(b.departureTime))
+    .filter((item) => item.originStation.id === schedule.originStation.id &&
+      item.destinationStation.id === schedule.destinationStation.id && item.trainId !== schedule.trainId)
     .slice(0, 5)
+  const departure = formatArabicTime(schedule.departureTime)
+  const arrival = formatArabicTime(schedule.arrivalTime)
+  const duration = formatDuration(schedule)
 
   return (
     <main className="page-width journey-content">
@@ -434,52 +501,45 @@ function JourneyDetails({ schedule, onBack, onSelect }: { schedule: Schedule; on
         <section className="timeline-panel" aria-labelledby="stops-title">
           <header className="timeline-heading">
             <div><h2 id="stops-title">خط سير قطار {schedule.trainNumber}</h2><p>المحطات المسجلة في جدول الرحلة</p></div>
-            <span className="stops-count">{stopSummary}</span>
+            <span className="stops-count">محطتان مسجلتان</span>
           </header>
-          {stops ? (
-            <div className="stop-list detailed-stops">
-              {stops.map((stop, index) => <StopRow key={`${index}-${stop.station}`} stop={stop} index={index} total={stops.length} />)}
+          <div className="stop-list">
+            <div className="timeline-row">
+              <time>{departure}</time>
+              <span className="stop-indicator"><i /></span>
+              <div className="stop-description"><strong>{schedule.originStation.name}</strong><span>محطة القيام</span></div>
             </div>
-          ) : (
-            <div className="stop-list">
-              <div className="timeline-row">
-                <time>{schedule.departureTime}</time>
-                <span className="stop-indicator"><i /></span>
-                <div className="stop-description"><strong>{schedule.originStation}</strong><span>محطة القيام</span></div>
-              </div>
-              <div className="timeline-row timeline-gap">
-                <span className="gap-duration">{formatDuration(schedule)}</span>
-                <span className="stop-indicator"><i /></span>
-                <div className="unlisted-stops"><strong>المحطات الوسيطة غير مدرجة</strong><span>الجدول المتاح يوضح محطة القيام والوصول فقط.</span></div>
-              </div>
-              <div className="timeline-row timeline-final">
-                <time>{schedule.arrivalTime}</time>
-                <span className="stop-indicator"><i /></span>
-                <div className="stop-description"><strong>{schedule.destinationStation}</strong><span>محطة الوصول{isOvernight(schedule) ? ' · اليوم التالي' : ''}</span></div>
-              </div>
+            <div className="timeline-row timeline-gap">
+              <span className="gap-duration">{duration}</span>
+              <span className="stop-indicator"><i /></span>
+              <div className="unlisted-stops"><strong>المحطات الوسيطة غير مدرجة</strong><span>الجدول المتاح يوضح محطة القيام والوصول فقط.</span></div>
             </div>
-          )}
-          <div className="timeline-note"><ShieldCheck size={16} /><p>{stops ? <>المحطات والأوقات من بيانات <a href={train163Source} target="_blank" rel="noreferrer">EgyptTrains</a>، وهو مصدر مستقل عن هيئة السكة الحديد. آخر تحديث للمصدر 18 أغسطس 2026.</> : 'المواعيد المعروضة مأخوذة من جدول دوري، وقد تختلف رحلة اليوم. تأكد من الجهة الرسمية قبل السفر.'}</p></div>
+            <div className="timeline-row timeline-final">
+              <time>{arrival}</time>
+              <span className="stop-indicator"><i /></span>
+              <div className="stop-description"><strong>{schedule.destinationStation.name}</strong><span>محطة الوصول{schedule.arrivalDayOffset > 0 ? ' · اليوم التالي' : ''}</span></div>
+            </div>
+          </div>
+          <div className="timeline-note"><ShieldCheck size={16} /><p>المواعيد المعروضة مأخوذة من جدول دوري، وقد تختلف رحلة اليوم. تأكد من الجهة الرسمية قبل السفر.</p></div>
         </section>
 
         <aside className="journey-aside">
           <section className="journey-facts" aria-labelledby="facts-title">
             <h2 id="facts-title">تفاصيل الرحلة</h2>
             <div className="fact-row"><span>رقم القطار</span><strong>{schedule.trainNumber}</strong></div>
-            <div className="fact-row"><span>نوع القطار</span><strong>{scheduleTypes[schedule.trainType] ?? schedule.trainType}</strong></div>
-            <div className="fact-row"><span>محطة القيام</span><strong>{schedule.originStation} · {schedule.departureTime}</strong></div>
-            <div className="fact-row"><span>محطة الوصول</span><strong>{schedule.destinationStation} · {schedule.arrivalTime}</strong></div>
-            <div className="fact-row"><span>مدة الرحلة</span><strong>{formatDuration(schedule)}</strong></div>
-            {stops && <div className="fact-row"><span>محطات التوقف</span><strong>{stops.length - 2} محطة</strong></div>}
+            <div className="fact-row"><span>نوع القطار</span><strong>{trainTypeLabel(schedule.trainType)}</strong></div>
+            <div className="fact-row"><span>محطة القيام</span><strong>{schedule.originStation.name} · {departure}</strong></div>
+            <div className="fact-row"><span>محطة الوصول</span><strong>{schedule.destinationStation.name} · {arrival}</strong></div>
+            <div className="fact-row"><span>مدة الرحلة</span><strong>{duration}</strong></div>
           </section>
 
           {related.length > 0 && <section className="related-trains" aria-labelledby="related-title">
             <h2 id="related-title">قطارات أخرى على نفس المسار</h2>
             <div className="related-list">
               {related.map((item) => (
-                <button className="related-train" type="button" key={`${item.trainNumber}-${item.trainType}`} onClick={() => onSelect(item)}>
+                <button className="related-train" type="button" key={item.id} onClick={() => onSelect(item.id)}>
                   <span className="related-number">{item.trainNumber}</span>
-                  <span className="related-info"><strong>{scheduleTypes[item.trainType] ?? item.trainType}</strong><small>{item.departureTime} ← {item.arrivalTime}</small></span>
+                  <span className="related-info"><strong>{trainTypeLabel(item.trainType)}</strong><small>{formatArabicTime(item.departureTime)} ← {formatArabicTime(item.arrivalTime)}</small></span>
                   <ArrowUpLeft size={15} />
                 </button>
               ))}
@@ -491,48 +551,18 @@ function JourneyDetails({ schedule, onBack, onSelect }: { schedule: Schedule; on
   )
 }
 
-function StopRow({ stop, index, total }: { stop: TrainStop; index: number; total: number }) {
-  const isFirst = index === 0
-  const isLast = index === total - 1
-  const detail = isFirst
-    ? 'محطة القيام'
-    : isLast
-      ? `محطة الوصول · تاني يوم`
-      : `${stop.elapsed} · ${stop.distanceKm} كم · يقف ${stop.stopMinutes} ${stop.stopMinutes === 1 ? 'دقيقة' : 'دقائق'}`
-
-  return (
-    <div className={`timeline-row detailed-stop${isLast ? ' timeline-final' : ''}`}>
-      <div className="stop-time-group">
-        <time>{formatArabicTime(stop.arrival ?? stop.departure ?? '')}</time>
-        {stop.arrival && stop.departure && <span>قيام {formatArabicTime(stop.departure)}</span>}
-      </div>
-      <span className="stop-indicator"><i /></span>
-      <div className="stop-description"><strong>{stop.station}</strong><span>{detail}</span></div>
-    </div>
-  )
-}
-
-function getStopsFor(schedule: Schedule) {
-  return schedule.trainNumber === '163' && schedule.originStation === 'أسوان' && schedule.destinationStation === 'الإسكندرية'
-    ? train163Stops
-    : null
-}
-
 function formatArabicTime(time: string) {
-  const [clock, meridiem] = time.split(' ')
-  return `${clock} ${meridiem === 'AM' ? 'ص' : 'م'}`
+  const [hour, minute] = time.split(':', 2)
+  const hours = Number(hour)
+  const clock = String(hours % 12 || 12).padStart(2, '0')
+  return `${clock}:${minute} ${hours < 12 ? 'ص' : 'م'}`
 }
 
 function formatDuration(schedule: Schedule) {
-  let total = getMinutes(schedule.arrivalTime) - getMinutes(schedule.departureTime)
-  if (total < 0) total += 24 * 60
+  const total = getMinutes(schedule.arrivalTime) + schedule.arrivalDayOffset * 24 * 60 - getMinutes(schedule.departureTime)
   const hours = Math.floor(total / 60)
   const minutes = total % 60
   return `${hours} ساعة${minutes ? ` و${minutes} دقيقة` : ''}`
-}
-
-function isOvernight(schedule: Schedule) {
-  return getMinutes(schedule.arrivalTime) < getMinutes(schedule.departureTime)
 }
 
 export default App
