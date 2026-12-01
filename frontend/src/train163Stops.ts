@@ -5,6 +5,8 @@ export type TrainStop = {
   elapsed?: string
   distanceKm?: number
   stopMinutes?: number
+  note?: string
+  stopsHere?: boolean
 }
 
 export const train163Source = 'https://egypttrains.com/trains/163'

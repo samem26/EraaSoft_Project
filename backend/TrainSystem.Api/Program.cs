@@ -74,6 +74,14 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString);
 });
 
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<TrainStopLookupService>(client =>
+{
+    client.BaseAddress = new Uri("https://www.qetarmasr.com/");
+    client.Timeout = TimeSpan.FromSeconds(8);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("EraaSoftTrainSchedules/1.0");
+});
+
 // Identity
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
 {

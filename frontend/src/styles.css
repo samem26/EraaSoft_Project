@@ -482,6 +482,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 .stop-time-group span { color: #748079; font-size: 11px; white-space: nowrap; }
 
+.stop-time-group .stop-time-missing { color: #89958e; font-size: 10px; font-weight: 500; }
+
 .stop-indicator { position: relative; z-index: 1; display: grid; width: 22px; height: 22px; place-items: center; }
 
 .stop-indicator i { width: 11px; height: 11px; border: 2px solid #8c394c; border-radius: 50%; background: #fff; }
@@ -511,6 +513,10 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .timeline-note p { margin: 0; }
 
 .timeline-note a { color: #803649; font-weight: 600; text-underline-offset: 2px; }
+
+.retry-stops-button { padding: 0; color: #803649; border: 0; background: transparent; cursor: pointer; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+
+.journey-stops-loading { min-height: 230px; }
 
 .journey-aside { display: grid; gap: 14px; }
 
@@ -573,6 +579,40 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .password-toggle:hover { color: var(--red-dark); background: #f8f1f2; }
 
 .login-error { margin: 0; padding: 9px 10px; color: #842d40; border-radius: 9px; background: #fbedef; font-size: 12px; line-height: 1.65; }
+
+.login-success { margin: 0 0 9px; padding: 10px 11px; color: #365f4b; border: 1px solid #dcebe1; border-radius: 9px; background: #f1f8f3; font-size: 11px; line-height: 1.7; }
+
+.reset-token-row { display: flex; align-items: stretch; gap: 8px; }
+
+.reset-token-input { width: 100%; min-height: 83px; max-height: 150px; padding: 10px 12px; overflow-wrap: anywhere; color: #334139; border: 1px solid #dce2de; border-radius: 10px; background: #fff; direction: ltr; font: 10px/1.6 ui-monospace,Consolas,monospace; resize: vertical; text-align: left; }
+
+.reset-token-copy { display: flex; width: 54px; flex: 0 0 54px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #70404a; border: 1px solid #eadde0; border-radius: 10px; background: #fbf6f7; cursor: pointer; font-size: 9px; }
+
+.reset-token-copy:hover:not(:disabled) { border-color: #d8b7bf; background: #f7edef; }
+
+.reset-token-copy:disabled { color: #9aa39d; cursor: not-allowed; }
+
+.login-forgot-link { justify-self: start; margin-top: 1px; padding: 2px 0; color: var(--red-dark); border: 0; background: transparent; cursor: pointer; font-size: 11px; font-weight: 600; }
+
+.login-forgot-link:hover, .auth-switch button:hover { color: #57202e; text-decoration: underline; text-underline-offset: 3px; }
+
+.auth-switch { margin: 5px 0 0; color: #7a8580; text-align: center; font-size: 11px; }
+
+.auth-switch button { padding: 0; color: var(--red-dark); border: 0; background: transparent; cursor: pointer; font: inherit; font-weight: 700; }
+
+.password-hint { margin: -2px 0 3px; color: #88938d; font-size: 10px; line-height: 1.6; }
+
+.reset-local-note { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0 0; color: #76837c; font-size: 10px; line-height: 1.6; }
+
+.reset-local-note svg { flex: 0 0 auto; color: #7a9a85; }
+
+.login-dialog-register, .login-dialog-forgot, .login-dialog-reset { width: min(540px,calc(100vw - 32px)); }
+
+.login-dialog-register .login-layout, .login-dialog-forgot .login-layout, .login-dialog-reset .login-layout { min-height: 0; grid-template-columns: minmax(0,1fr); }
+
+.login-dialog-register .login-panel, .login-dialog-forgot .login-panel, .login-dialog-reset .login-panel { width: min(100%,540px); margin-inline: auto; padding-block: 35px; }
+
+.login-dialog-register .login-aside, .login-dialog-forgot .login-aside, .login-dialog-reset .login-aside { display: none; }
 
 .login-submit { display: flex; min-height: 50px; align-items: center; justify-content: center; gap: 9px; margin-top: 10px; color: #fff; border: 0; border-radius: 11px; background: var(--red); cursor: pointer; font-weight: 700; }
 
@@ -913,6 +953,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .login-aside { display: none; }
   .login-eyebrow { margin-top: 18px; }
   .login-dialog h2 { font-size: 25px; }
+  .login-dialog-register .login-panel, .login-dialog-forgot .login-panel, .login-dialog-reset .login-panel { padding-block: 29px 24px; }
   .page-width { width: min(100% - 32px, var(--page-width)); }
   .hero-shell { padding: 10px 0 24px; border-radius: 0 0 23px 23px; }
   .topbar { min-height: 54px; padding-inline: 11px; border-radius: 13px; }
