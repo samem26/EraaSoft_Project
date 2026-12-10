@@ -129,23 +129,143 @@ builder.Services.AddScoped<IBookingService, BookingService>();
 
 var app = builder.Build();
 
+// Import Railway Data
 if (args.Contains("--import-train-data", StringComparer.OrdinalIgnoreCase))
 {
     using IServiceScope scope = app.Services.CreateScope();
-    ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+    ApplicationDbContext dbContext =
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
     await dbContext.Database.MigrateAsync();
 
-    string importRoot = Path.Combine(app.Environment.ContentRootPath, "Data", "Import");
-    TrainDataImportResult result = await new TrainDataImporter(dbContext).ImportAsync(importRoot);
-    Console.WriteLine($"Imported train data: {result.TotalStations} stations (+{result.NewStations}), " +
+    string importRoot = Path.Combine(
+        app.Environment.ContentRootPath, "Data", "Import");
+
+    TrainDataImportResult result =
+        await new TrainDataImporter(dbContext).ImportAsync(importRoot);
+
+    Console.WriteLine(
+        $"Imported train data: {result.TotalStations} stations (+{result.NewStations}), " +
         $"{result.TotalTrains} trains (+{result.NewTrains}), " +
         $"{result.TotalScheduleTemplates} schedule templates (+{result.NewScheduleTemplates}), " +
         $"{result.TotalFares} fares (+{result.NewFares}). " +
         $"Skipped {result.SkippedAreaSummaryPrices} area-summary prices.");
+
     return;
 }
 
-// Swagger and Database Seeding
+// Initialize Demonstration Data and Accounts
+if (args.Contains("--seed-demo-data", StringComparer.OrdinalIgnoreCase))
+{
+    using IServiceScope scope = app.Services.CreateScope();
+
+    ApplicationDbContext dbContext =
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+    UserManager<ApplicationUser> userManager =
+        scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+    await dbContext.Database.MigrateAsync();
+
+    await DbInitializer.SeedAsync(
+        dbContext, app.Configuration, app.Logger);
+
+    int cairoId = StationNames.Index(
+        await dbContext.Stations.ToListAsync())["Cairo"].Id;
+
+    var accounts = new[]
+    {
+        (
+            Role: "Admin",
+            Email: "admin@example.com",
+            Name: "Administrator",
+            PasswordKey: "Demo:AdminPassword",
+            StationId: (int?)null
+        ),
+        (
+            Role: "Passenger",
+            Email: "passenger@example.com",
+            Name: "Passenger",
+            PasswordKey: "Demo:PassengerPassword",
+            StationId: (int?)null
+        ),
+        (
+            Role: "StationOfficer",
+            Email: "officer@example.com",
+            Name: "Station Officer",
+            PasswordKey: "Demo:OfficerPassword",
+            StationId: (int?)cairoId
+        )
+    };
+
+    await using var transaction =
+        await dbContext.Database.BeginTransactionAsync();
+
+    foreach (var account in accounts)
+    {
+        ApplicationUser? existingUser =
+            await userManager.FindByEmailAsync(account.Email);
+
+        if (existingUser != null)
+        {
+            if (!await userManager.IsInRoleAsync(existingUser, account.Role))
+            {
+                throw new InvalidOperationException(
+                    $"Unexpected role for {account.Email}.");
+            }
+
+            Console.WriteLine(
+                $"Account already exists: {account.Email}");
+
+            continue;
+        }
+
+        string password =
+            app.Configuration[account.PasswordKey]
+            ?? throw new InvalidOperationException(
+                $"Missing {account.PasswordKey}.");
+
+        var user = new ApplicationUser
+        {
+            FullName = account.Name,
+            Email = account.Email,
+            UserName = account.Email,
+            EmailConfirmed = true,
+            StationId = account.StationId
+        };
+
+        IdentityResult result =
+            await userManager.CreateAsync(user, password);
+
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                string.Join(", ",
+                    result.Errors.Select(error => error.Description)));
+        }
+
+        result = await userManager.AddToRoleAsync(user, account.Role);
+
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                string.Join(", ",
+                    result.Errors.Select(error => error.Description)));
+        }
+
+        Console.WriteLine(
+            $"Created {account.Role}: {account.Email}");
+    }
+
+    await transaction.CommitAsync();
+
+    Console.WriteLine("Demonstration data initialized successfully.");
+
+    return;
+}
+
+// Swagger and Development Database Seeding
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -158,13 +278,26 @@ if (app.Environment.IsDevelopment())
 
         await dbContext.Database.MigrateAsync();
 
-        await DbInitializer.SeedAsync(dbContext, app.Configuration, app.Logger);
+        await DbInitializer.SeedAsync(
+            dbContext, app.Configuration, app.Logger);
     }
 }
 
+// React Frontend
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+// Authentication and Authorization
 app.UseAuthentication();
 app.UseAuthorization();
 
+// API Endpoints
 app.MapControllers();
+
+// Unmatched API Requests
+app.MapFallback("/api/{**path}", () => Results.NotFound());
+
+// React Client-Side Routing
+app.MapFallbackToFile("index.html");
 
 app.Run();
