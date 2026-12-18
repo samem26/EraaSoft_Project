@@ -1,7 +1,9 @@
+
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using TrainSystem.Api.Data;
 using TrainSystem.Api.Models;
 using TrainSystem.Api.Models.Enums;
@@ -14,16 +16,24 @@ namespace TrainSystem.Api.Controllers;
 public class StationOfficerController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
+    private readonly IStringLocalizer _localizer;
 
-    public StationOfficerController(ApplicationDbContext context)
+    public StationOfficerController(
+        ApplicationDbContext context,
+        IStringLocalizerFactory factory)
     {
         _context = context;
+
+        _localizer = factory.Create(
+            "LocalizationController",
+            "TrainSystem.Api");
     }
 
     [HttpGet("station")]
     public async Task<IActionResult> GetAssignedStation()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+
         var officer = await _context.Users.Where(user => user.Id == userId)
             .Select(user => new
             {
@@ -44,13 +54,15 @@ public class StationOfficerController : ControllerBase
     {
         if (date == null || date == DateOnly.MinValue || date == DateOnly.MaxValue)
         {
-            return BadRequest("Choose a valid station date.");
+            return BadRequest(_localizer["ValidStationDate"].Value);
         }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+
         var officer = await _context.Users.Where(user => user.Id == userId)
             .Select(user => new { user.StationId })
             .FirstOrDefaultAsync();
+
         if (officer == null)
         {
             return Unauthorized();
@@ -58,12 +70,13 @@ public class StationOfficerController : ControllerBase
 
         if (officer.StationId == null)
         {
-            return BadRequest("Your account needs a station assignment.");
+            return BadRequest(_localizer["StationAssignmentRequired"].Value);
         }
 
         var dayStart = StartOfDayUtc(date.Value);
         var dayEnd = StartOfDayUtc(date.Value.AddDays(1));
         var conflicts = StopsWithChronologyConflict(DateTime.UtcNow);
+
         var stops = await _context.JourneyStops.AsNoTracking()
             .Where(stop => stop.StationId == officer.StationId &&
                 ((stop.ScheduledArrival >= dayStart && stop.ScheduledArrival < dayEnd) ||
@@ -88,6 +101,7 @@ public class StationOfficerController : ControllerBase
             .ToListAsync();
 
         var today = Journey.TodayInEgypt();
+
         return Ok(stops.Select(row => new
         {
             row.Stop.JourneyId,
@@ -115,6 +129,7 @@ public class StationOfficerController : ControllerBase
     public async Task<IActionResult> GetMyReports()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+
         if (string.IsNullOrWhiteSpace(userId))
         {
             return Unauthorized();
@@ -155,19 +170,22 @@ public class StationOfficerController : ControllerBase
         if (request.JourneyId <= 0 || !Enum.TryParse(request.EventType, true, out StationEventType eventType) ||
             !string.Equals(request.EventType, Enum.GetName(eventType), StringComparison.OrdinalIgnoreCase))
         {
-            return BadRequest("Choose a journey and a valid station event.");
+            return BadRequest(_localizer["ValidJourneyStationEvent"].Value);
         }
 
         await using var transaction = await _context.Database.BeginTransactionAsync();
+
         if (!await _context.AcquireTransactionLockAsync(ApplicationDbContext.RailwayDataLock))
         {
-            return Conflict("Railway data is being updated. Try again.");
+            return Conflict(_localizer["RailwayDataUpdating"].Value);
         }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+
         var officer = await _context.Users.Where(user => user.Id == userId)
             .Select(user => new { user.Id, user.StationId })
             .FirstOrDefaultAsync();
+
         if (officer == null)
         {
             return Unauthorized();
@@ -175,43 +193,48 @@ public class StationOfficerController : ControllerBase
 
         if (officer.StationId == null)
         {
-            return BadRequest("Your account needs a station assignment.");
+            return BadRequest(_localizer["StationAssignmentRequired"].Value);
         }
 
         var journey = await _context.Journeys
             .Include(item => item.JourneyStops)
             .ThenInclude(stop => stop.StationReports)
             .FirstOrDefaultAsync(item => item.Id == request.JourneyId);
+
         var stop = journey?.JourneyStops.FirstOrDefault(item => item.StationId == officer.StationId);
+
         if (journey == null || stop == null)
         {
-            return NotFound("This journey does not serve your assigned station.");
+            return NotFound(_localizer["JourneyDoesNotServeStation"].Value);
         }
 
         var now = DateTime.UtcNow;
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, Journey.EgyptTimeZone()));
+
         if (!CanReport(journey.JourneyDate, journey.Status, today))
         {
-            return Conflict("This journey is not open for station reports.");
+            return Conflict(_localizer["JourneyReportsNotOpen"].Value);
         }
 
         bool isIntermediate = journey.JourneyStops.Any(item => item.StopOrder < stop.StopOrder) &&
             journey.JourneyStops.Any(item => item.StopOrder > stop.StopOrder);
+
         var events = stop.StationReports.Select(report => report.EventType).ToList();
+
         if (!CanRecord(stop, eventType, events, isIntermediate))
         {
-            return Conflict("This station event is unavailable or has already been recorded.");
+            return Conflict(_localizer["StationEventUnavailable"].Value);
         }
 
         if (await StopsWithChronologyConflict(now).ContainsAsync(stop.Id))
         {
-            return Conflict("This event would contradict the order of recorded station events.");
+            return Conflict(_localizer["StationEventChronologyConflict"].Value);
         }
 
         // Recorded movement can close boarding at earlier stops while a booking is in progress.
         if (!await _context.LockJourneySeatsAsync(journey.Id, HttpContext.RequestAborted))
         {
-            return Conflict("Seats are being updated. Try again.");
+            return Conflict(_localizer["JourneySeatsUpdating"].Value);
         }
 
         if (eventType == StationEventType.Arrival)
@@ -258,8 +281,11 @@ public class StationOfficerController : ControllerBase
         return date <= today && (status == JourneyStatus.Scheduled || status == JourneyStatus.InProgress);
     }
 
-    private static bool CanRecord(JourneyStop stop, StationEventType eventType,
-        List<StationEventType> events, bool isIntermediate)
+    private static bool CanRecord(
+        JourneyStop stop,
+        StationEventType eventType,
+        List<StationEventType> events,
+        bool isIntermediate)
     {
         if (events.Contains(eventType) || events.Contains(StationEventType.Passage) || stop.ActualDeparture.HasValue ||
             events.Contains(StationEventType.Departure))
@@ -284,6 +310,7 @@ public class StationOfficerController : ControllerBase
     {
         var timeZone = Journey.EgyptTimeZone();
         var midnight = date.ToDateTime(TimeOnly.MinValue);
+
         if (timeZone.IsInvalidTime(midnight))
         {
             midnight = midnight.AddHours(1);

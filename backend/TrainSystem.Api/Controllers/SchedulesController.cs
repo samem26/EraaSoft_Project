@@ -1,6 +1,8 @@
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using TrainSystem.Api.Data;
 using TrainSystem.Api.Models;
 using TrainSystem.Api.Models.Railway;
@@ -14,11 +16,19 @@ public class SchedulesController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
     private readonly IRepository<TrainScheduleTemplate> _repository;
+    private readonly IStringLocalizer _localizer;
 
-    public SchedulesController(ApplicationDbContext context, IRepository<TrainScheduleTemplate> repository)
+    public SchedulesController(
+        ApplicationDbContext context,
+        IRepository<TrainScheduleTemplate> repository,
+        IStringLocalizerFactory factory)
     {
         _context = context;
         _repository = repository;
+
+        _localizer = factory.Create(
+            "LocalizationController",
+            "TrainSystem.Api");
     }
 
     [HttpGet]
@@ -82,6 +92,7 @@ public class SchedulesController : ControllerBase
 
         await _repository.AddAsync(schedule);
         await _repository.SaveChangesAsync();
+
         return CreatedAtAction(nameof(GetById), new { id = schedule.Id }, schedule);
     }
 
@@ -108,8 +119,10 @@ public class SchedulesController : ControllerBase
         schedule.ArrivalTime = request.ArrivalTime.GetValueOrDefault();
         schedule.ArrivalDayOffset = request.ArrivalDayOffset;
         schedule.ScheduleKind = request.ScheduleKind.Trim();
+
         _repository.Update(schedule);
         await _repository.SaveChangesAsync();
+
         return NoContent();
     }
 
@@ -125,6 +138,7 @@ public class SchedulesController : ControllerBase
 
         _repository.Remove(schedule);
         await _repository.SaveChangesAsync();
+
         return NoContent();
     }
 
@@ -132,32 +146,35 @@ public class SchedulesController : ControllerBase
     {
         if (request.OriginStationId == request.DestinationStationId)
         {
-            return BadRequest("Choose different origin and destination stations.");
+            return BadRequest(_localizer["DifferentStations"].Value);
         }
 
         var departureTime = request.DepartureTime.GetValueOrDefault();
         var arrivalTime = request.ArrivalTime.GetValueOrDefault();
+
         if (request.ArrivalDayOffset == 0 && arrivalTime <= departureTime)
         {
-            return BadRequest("A same-day arrival must be after departure.");
+            return BadRequest(_localizer["SameDayArrivalAfterDeparture"].Value);
         }
 
         if (!await _context.Trains.AnyAsync(train => train.Id == request.TrainId))
         {
-            return BadRequest("The train does not exist.");
+            return BadRequest(_localizer["TrainNotExist"].Value);
         }
 
         if (!await _context.Stations.AnyAsync(station => station.Id == request.OriginStationId) ||
             !await _context.Stations.AnyAsync(station => station.Id == request.DestinationStationId))
         {
-            return BadRequest("The origin or destination station does not exist.");
+            return BadRequest(_localizer["StationNotExist"].Value);
         }
 
         if (await _repository.ExistsAsync(schedule => schedule.Id != id &&
-            schedule.TrainId == request.TrainId && schedule.OriginStationId == request.OriginStationId &&
-            schedule.DestinationStationId == request.DestinationStationId && schedule.DepartureTime == departureTime))
+            schedule.TrainId == request.TrainId &&
+            schedule.OriginStationId == request.OriginStationId &&
+            schedule.DestinationStationId == request.DestinationStationId &&
+            schedule.DepartureTime == departureTime))
         {
-            return Conflict("This train already has a schedule for that station pair and departure time.");
+            return Conflict(_localizer["ScheduleAlreadyExists"].Value);
         }
 
         return null;

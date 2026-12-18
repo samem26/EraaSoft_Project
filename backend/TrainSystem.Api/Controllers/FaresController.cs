@@ -1,6 +1,8 @@
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using TrainSystem.Api.Data;
 using TrainSystem.Api.Models;
 using TrainSystem.Api.Models.Enums;
@@ -15,11 +17,19 @@ public class FaresController : ControllerBase
 {
     private readonly IRepository<Fare> _repository;
     private readonly ApplicationDbContext _context;
+    private readonly IStringLocalizer _localizer;
 
-    public FaresController(IRepository<Fare> repository, ApplicationDbContext context)
+    public FaresController(
+        IRepository<Fare> repository,
+        ApplicationDbContext context,
+        IStringLocalizerFactory factory)
     {
         _repository = repository;
         _context = context;
+
+        _localizer = factory.Create(
+            "LocalizationController",
+            "TrainSystem.Api");
     }
 
     [HttpGet]
@@ -33,6 +43,7 @@ public class FaresController : ControllerBase
     public async Task<ActionResult<Fare>> GetById(int id)
     {
         var fare = await _repository.GetByIdAsync(id);
+
         if (fare == null)
         {
             return NotFound();
@@ -47,10 +58,11 @@ public class FaresController : ControllerBase
     {
         if (!TravelClassNames.TryParse(request.TravelClass.Trim(), out TravelClass travelClass))
         {
-            return BadRequest("Supply a current travel class.");
+            return BadRequest(_localizer["CurrentTravelClass"].Value);
         }
 
         var error = await ValidateFareAsync(0, request, travelClass.ToString());
+
         if (error != null)
         {
             return error;
@@ -68,6 +80,7 @@ public class FaresController : ControllerBase
 
         await _repository.AddAsync(fare);
         await _repository.SaveChangesAsync();
+
         return CreatedAtAction(nameof(GetById), new { id = fare.Id }, fare);
     }
 
@@ -76,6 +89,7 @@ public class FaresController : ControllerBase
     public async Task<IActionResult> Update(int id, FareRequest request)
     {
         var fare = await _repository.GetByIdAsync(id);
+
         if (fare == null)
         {
             return NotFound();
@@ -83,10 +97,11 @@ public class FaresController : ControllerBase
 
         if (!TravelClassNames.TryParse(request.TravelClass.Trim(), out TravelClass travelClass))
         {
-            return BadRequest("Supply a current travel class.");
+            return BadRequest(_localizer["CurrentTravelClass"].Value);
         }
 
         var error = await ValidateFareAsync(id, request, travelClass.ToString());
+
         if (error != null)
         {
             return error;
@@ -98,8 +113,10 @@ public class FaresController : ControllerBase
         fare.TravelClass = travelClass.ToString();
         fare.Price = request.Price.GetValueOrDefault();
         fare.PriceMax = request.PriceMax;
+
         _repository.Update(fare);
         await _repository.SaveChangesAsync();
+
         return NoContent();
     }
 
@@ -108,6 +125,7 @@ public class FaresController : ControllerBase
     public async Task<IActionResult> Delete(int id)
     {
         var fare = await _repository.GetByIdAsync(id);
+
         if (fare == null)
         {
             return NotFound();
@@ -116,47 +134,56 @@ public class FaresController : ControllerBase
         // Tickets store the price paid and have no foreign key to a fare.
         _repository.Remove(fare);
         await _repository.SaveChangesAsync();
+
         return NoContent();
     }
 
-    private async Task<ActionResult?> ValidateFareAsync(int id, FareRequest request, string travelClass)
+    private async Task<ActionResult?> ValidateFareAsync(
+        int id,
+        FareRequest request,
+        string travelClass)
     {
         decimal price = request.Price.GetValueOrDefault();
+
         if (decimal.Round(price, 2) != price)
         {
-            return BadRequest("Price must have no more than two decimal places.");
+            return BadRequest(_localizer["PriceDecimalPlaces"].Value);
         }
 
         if (request.PriceMax.HasValue)
         {
             decimal priceMax = request.PriceMax.Value;
+
             if (priceMax < price || decimal.Round(priceMax, 2) != priceMax)
             {
-                return BadRequest("Maximum price must be at least the price and have no more than two decimal places.");
+                return BadRequest(_localizer["MaximumPriceInvalid"].Value);
             }
         }
 
         if (request.OriginStationId == request.DestinationStationId)
         {
-            return BadRequest("Choose different origin and destination stations.");
+            return BadRequest(_localizer["DifferentStations"].Value);
         }
 
         if (!await _context.TrainTypes.AnyAsync(type => type.Id == request.TrainTypeId))
         {
-            return BadRequest("The train type does not exist.");
+            return BadRequest(_localizer["TrainTypeNotExist"].Value);
         }
 
         if (!await _context.Stations.AnyAsync(station => station.Id == request.OriginStationId) ||
             !await _context.Stations.AnyAsync(station => station.Id == request.DestinationStationId))
         {
-            return BadRequest("The origin or destination station does not exist.");
+            return BadRequest(_localizer["StationNotExist"].Value);
         }
 
-        if (await _repository.ExistsAsync(fare => fare.Id != id &&
-            fare.TrainTypeId == request.TrainTypeId && fare.OriginStationId == request.OriginStationId &&
-            fare.DestinationStationId == request.DestinationStationId && fare.TravelClass == travelClass))
+        if (await _repository.ExistsAsync(fare =>
+            fare.Id != id &&
+            fare.TrainTypeId == request.TrainTypeId &&
+            fare.OriginStationId == request.OriginStationId &&
+            fare.DestinationStationId == request.DestinationStationId &&
+            fare.TravelClass == travelClass))
         {
-            return Conflict("A fare already exists for that train type, station pair and class.");
+            return Conflict(_localizer["FareAlreadyExists"].Value);
         }
 
         return null;

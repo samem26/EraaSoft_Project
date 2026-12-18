@@ -1,7 +1,9 @@
-﻿using System.Security.Claims;
+﻿
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using TrainSystem.Api.Data;
 using TrainSystem.Api.Models;
 using TrainSystem.Api.Models.Bookings;
@@ -17,25 +19,37 @@ public class BookingsController : ControllerBase
 {
     private readonly IBookingService _bookingService;
     private readonly ApplicationDbContext _context;
+    private readonly IStringLocalizer _localizer;
 
-    public BookingsController(IBookingService bookingService, ApplicationDbContext context)
+    public BookingsController(
+        IBookingService bookingService,
+        ApplicationDbContext context,
+        IStringLocalizerFactory factory)
     {
         _bookingService = bookingService;
         _context = context;
+
+        _localizer = factory.Create(
+            "LocalizationController",
+            "TrainSystem.Api");
     }
 
-    private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+    private string? UserId =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? User.FindFirstValue("sub");
 
     [HttpGet]
     public async Task<IActionResult> GetMyBookings()
     {
         var userId = UserId;
+
         if (string.IsNullOrWhiteSpace(userId))
         {
             return Unauthorized();
         }
 
-        var bookings = await _context.Bookings.Where(booking => booking.UserId == userId)
+        var bookings = await _context.Bookings
+            .Where(booking => booking.UserId == userId)
             .OrderByDescending(booking => booking.BookingDate)
             .ThenByDescending(booking => booking.Id)
             .Select(booking => new
@@ -45,18 +59,23 @@ public class BookingsController : ControllerBase
                 booking.TotalAmount,
                 booking.Status,
                 TicketCount = booking.Tickets.Count,
-                PaymentStatuses = booking.Payments.Select(payment => payment.Status).ToList()
+                PaymentStatuses = booking.Payments
+                    .Select(payment => payment.Status)
+                    .ToList()
             })
             .ToListAsync();
 
         return Ok(bookings.Select(booking => new
         {
             booking.Id,
-            BookingDate = DateTime.SpecifyKind(booking.BookingDate, DateTimeKind.Utc),
+            BookingDate = DateTime.SpecifyKind(
+                booking.BookingDate,
+                DateTimeKind.Utc),
             booking.TotalAmount,
             Status = booking.Status.ToString(),
             booking.TicketCount,
-            PaymentStatuses = booking.PaymentStatuses.Select(status => status.ToString())
+            PaymentStatuses = booking.PaymentStatuses
+                .Select(status => status.ToString())
         }));
     }
 
@@ -64,17 +83,26 @@ public class BookingsController : ControllerBase
     public async Task<IActionResult> GetById(int bookingId)
     {
         var userId = UserId;
+
         if (string.IsNullOrWhiteSpace(userId))
         {
             return Unauthorized();
         }
 
-        var booking = await _context.Bookings.AsNoTracking().AsSingleQuery()
-            .Include(item => item.Tickets).ThenInclude(ticket => ticket.Journey).ThenInclude(journey => journey.Train)
-            .Include(item => item.Tickets).ThenInclude(ticket => ticket.OriginStation)
-            .Include(item => item.Tickets).ThenInclude(ticket => ticket.DestinationStation)
+        var booking = await _context.Bookings
+            .AsNoTracking()
+            .AsSingleQuery()
+            .Include(item => item.Tickets)
+                .ThenInclude(ticket => ticket.Journey)
+                .ThenInclude(journey => journey.Train)
+            .Include(item => item.Tickets)
+                .ThenInclude(ticket => ticket.OriginStation)
+            .Include(item => item.Tickets)
+                .ThenInclude(ticket => ticket.DestinationStation)
             .Include(item => item.Payments)
-            .FirstOrDefaultAsync(item => item.Id == bookingId && item.UserId == userId);
+            .FirstOrDefaultAsync(
+                item => item.Id == bookingId && item.UserId == userId);
+
         if (booking == null)
         {
             return NotFound();
@@ -83,13 +111,20 @@ public class BookingsController : ControllerBase
         return Ok(new
         {
             booking.Id,
-            BookingDate = DateTime.SpecifyKind(booking.BookingDate, DateTimeKind.Utc),
+            BookingDate = DateTime.SpecifyKind(
+                booking.BookingDate,
+                DateTimeKind.Utc),
             booking.TotalAmount,
             Status = booking.Status.ToString(),
             CanCancel = booking.Status != BookingStatus.Cancelled &&
-                !booking.Payments.Any(payment => payment.Status == PaymentStatus.Successful),
-            Tickets = booking.Tickets.OrderBy(ticket => ticket.Id).Select(TicketDetails),
-            Payments = booking.Payments.OrderBy(payment => payment.Id).Select(PaymentDetails)
+                !booking.Payments.Any(
+                    payment => payment.Status == PaymentStatus.Successful),
+            Tickets = booking.Tickets
+                .OrderBy(ticket => ticket.Id)
+                .Select(TicketDetails),
+            Payments = booking.Payments
+                .OrderBy(payment => payment.Id)
+                .Select(PaymentDetails)
         });
     }
 
@@ -97,14 +132,17 @@ public class BookingsController : ControllerBase
     public async Task<IActionResult> GetMyTickets()
     {
         var userId = UserId;
+
         if (string.IsNullOrWhiteSpace(userId))
         {
             return Unauthorized();
         }
 
-        var tickets = await _context.Tickets.AsNoTracking()
+        var tickets = await _context.Tickets
+            .AsNoTracking()
             .Where(ticket => ticket.Booking.UserId == userId)
-            .Include(ticket => ticket.Journey).ThenInclude(journey => journey.Train)
+            .Include(ticket => ticket.Journey)
+                .ThenInclude(journey => journey.Train)
             .Include(ticket => ticket.OriginStation)
             .Include(ticket => ticket.DestinationStation)
             .OrderByDescending(ticket => ticket.Id)
@@ -117,12 +155,14 @@ public class BookingsController : ControllerBase
     public async Task<IActionResult> GetMyPayments()
     {
         var userId = UserId;
+
         if (string.IsNullOrWhiteSpace(userId))
         {
             return Unauthorized();
         }
 
-        var payments = await _context.Payments.AsNoTracking()
+        var payments = await _context.Payments
+            .AsNoTracking()
             .Where(payment => payment.Booking.UserId == userId)
             .OrderByDescending(payment => payment.Id)
             .ToListAsync();
@@ -140,7 +180,9 @@ public class BookingsController : ControllerBase
             return Unauthorized();
         }
 
-        var (response, error) = await _bookingService.CreateBookingAsync(userId, request);
+        var (response, error) =
+            await _bookingService.CreateBookingAsync(userId, request);
+
         if (error is not null)
         {
             return BadRequest(new { message = error });
@@ -159,7 +201,9 @@ public class BookingsController : ControllerBase
             return Unauthorized();
         }
 
-        string? error = await _bookingService.CancelBookingAsync(userId, bookingId);
+        string? error =
+            await _bookingService.CancelBookingAsync(userId, bookingId);
+
         if (error is not null)
         {
             return BadRequest(new { message = error });
@@ -167,7 +211,7 @@ public class BookingsController : ControllerBase
 
         return Ok(new
         {
-            message = "Booking cancelled successfully.",
+            message = _localizer["BookingCancelledSuccessfully"].Value,
             bookingId
         });
     }
@@ -199,7 +243,10 @@ public class BookingsController : ControllerBase
             payment.Amount,
             Status = payment.Status.ToString(),
             PaidAt = payment.PaidAt.HasValue
-                ? DateTime.SpecifyKind(payment.PaidAt.Value, DateTimeKind.Utc) : (DateTime?)null
+                ? DateTime.SpecifyKind(
+                    payment.PaidAt.Value,
+                    DateTimeKind.Utc)
+                : (DateTime?)null
         };
     }
 }

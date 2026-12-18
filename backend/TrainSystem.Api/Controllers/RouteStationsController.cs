@@ -1,6 +1,8 @@
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using TrainSystem.Api.Data;
 using TrainSystem.Api.Models;
 using TrainSystem.Api.Models.Railway;
@@ -14,11 +16,19 @@ public class RouteStationsController : ControllerBase
 {
     private readonly IRepository<RouteStation> _repository;
     private readonly ApplicationDbContext _context;
+    private readonly IStringLocalizer _localizer;
 
-    public RouteStationsController(IRepository<RouteStation> repository, ApplicationDbContext context)
+    public RouteStationsController(
+        IRepository<RouteStation> repository,
+        ApplicationDbContext context,
+        IStringLocalizerFactory factory)
     {
         _repository = repository;
         _context = context;
+
+        _localizer = factory.Create(
+            "LocalizationController",
+            "TrainSystem.Api");
     }
 
     [HttpGet]
@@ -46,18 +56,18 @@ public class RouteStationsController : ControllerBase
     {
         if (!await _context.Routes.AnyAsync(route => route.Id == request.RouteId))
         {
-            return BadRequest("The route does not exist.");
+            return BadRequest(_localizer["RouteNotExist"].Value);
         }
 
         if (!await _context.Stations.AnyAsync(station => station.Id == request.StationId))
         {
-            return BadRequest("The station does not exist.");
+            return BadRequest(_localizer["StationNotExist"].Value);
         }
 
         if (await _repository.ExistsAsync(stop => stop.RouteId == request.RouteId &&
             (stop.StationId == request.StationId || stop.StopOrder == request.StopOrder)))
         {
-            return Conflict("This route already has that station or stop order.");
+            return Conflict(_localizer["RouteStationAlreadyExists"].Value);
         }
 
         var routeStation = new RouteStation
@@ -69,6 +79,7 @@ public class RouteStationsController : ControllerBase
 
         await _repository.AddAsync(routeStation);
         await _repository.SaveChangesAsync();
+
         return CreatedAtAction(nameof(GetById), new { id = routeStation.Id }, routeStation);
     }
 
@@ -77,9 +88,10 @@ public class RouteStationsController : ControllerBase
     public async Task<IActionResult> Update(int id, RouteStationRequest request)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync();
+
         if (!await _context.AcquireTransactionLockAsync(ApplicationDbContext.RailwayDataLock))
         {
-            return Conflict("Railway data is being updated. Try again.");
+            return Conflict(_localizer["RailwayDataUpdating"].Value);
         }
 
         var routeStation = await _repository.GetByIdAsync(id);
@@ -90,18 +102,18 @@ public class RouteStationsController : ControllerBase
 
         if (!await _context.Routes.AnyAsync(route => route.Id == request.RouteId))
         {
-            return BadRequest("The route does not exist.");
+            return BadRequest(_localizer["RouteNotExist"].Value);
         }
 
         if (!await _context.Stations.AnyAsync(station => station.Id == request.StationId))
         {
-            return BadRequest("The station does not exist.");
+            return BadRequest(_localizer["StationNotExist"].Value);
         }
 
         if (await _repository.ExistsAsync(stop => stop.Id != id && stop.RouteId == request.RouteId &&
             (stop.StationId == request.StationId || stop.StopOrder == request.StopOrder)))
         {
-            return Conflict("This route already has that station or stop order.");
+            return Conflict(_localizer["RouteStationAlreadyExists"].Value);
         }
 
         if (routeStation.RouteId != request.RouteId || routeStation.StationId != request.StationId ||
@@ -109,16 +121,18 @@ public class RouteStationsController : ControllerBase
         {
             if (await IsUsedByJourneyAsync(routeStation))
             {
-                return Conflict("This route station is used by a journey stop.");
+                return Conflict(_localizer["RouteStationUsedByJourney"].Value);
             }
         }
 
         routeStation.RouteId = request.RouteId;
         routeStation.StationId = request.StationId;
         routeStation.StopOrder = request.StopOrder;
+
         _repository.Update(routeStation);
         await _repository.SaveChangesAsync();
         await transaction.CommitAsync();
+
         return NoContent();
     }
 
@@ -127,9 +141,10 @@ public class RouteStationsController : ControllerBase
     public async Task<IActionResult> Delete(int id)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync();
+
         if (!await _context.AcquireTransactionLockAsync(ApplicationDbContext.RailwayDataLock))
         {
-            return Conflict("Railway data is being updated. Try again.");
+            return Conflict(_localizer["RailwayDataUpdating"].Value);
         }
 
         var routeStation = await _repository.GetByIdAsync(id);
@@ -140,12 +155,13 @@ public class RouteStationsController : ControllerBase
 
         if (await IsUsedByJourneyAsync(routeStation))
         {
-            return Conflict("This route station is used by a journey stop.");
+            return Conflict(_localizer["RouteStationUsedByJourney"].Value);
         }
 
         _repository.Remove(routeStation);
         await _repository.SaveChangesAsync();
         await transaction.CommitAsync();
+
         return NoContent();
     }
 

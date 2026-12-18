@@ -10,7 +10,8 @@ using TrainSystem.Api.Data.Import;
 using TrainSystem.Api.Models;
 using TrainSystem.Api.Repositories;
 using TrainSystem.Api.Services;
-
+using System.Globalization;
+using Microsoft.AspNetCore.Localization;
 var builder = WebApplication.CreateBuilder(args);
 
 // Connection String
@@ -41,6 +42,7 @@ string connectionString = sqlConnection.ConnectionString;
 
 // Controllers and Swagger
 builder.Services.AddControllers();
+builder.Services.AddLocalization(options =>options.ResourcesPath = "Resources"); 
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
@@ -120,6 +122,21 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
+const string defaultCulture = "en";
+
+CultureInfo[] supportedCultures =
+[
+    new CultureInfo("en"),
+    new CultureInfo("ar")
+];
+
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    options.DefaultRequestCulture = new RequestCulture(defaultCulture);
+    options.SupportedCultures = supportedCultures;
+    options.SupportedUICultures = supportedCultures;
+});
+
 // Dependency Injection
 builder.Services.AddScoped(
     typeof(IRepository<>),
@@ -129,6 +146,12 @@ builder.Services.AddScoped<IBookingService, BookingService>();
 
 var app = builder.Build();
 
+var localizationOptions = app.Services
+    .GetRequiredService<
+        Microsoft.Extensions.Options.IOptions<RequestLocalizationOptions>>()
+    .Value;
+
+app.UseRequestLocalization(localizationOptions);
 // Import Railway Data
 if (args.Contains("--import-train-data", StringComparer.OrdinalIgnoreCase))
 {
@@ -280,7 +303,7 @@ if (app.Environment.IsDevelopment())
 
         await DbInitializer.SeedAsync(
             dbContext, app.Configuration, app.Logger);
-    }
+    }   
 }
 
 // React Frontend

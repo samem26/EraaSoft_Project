@@ -1,7 +1,9 @@
+
 using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using TrainSystem.Api.Data;
 using TrainSystem.Api.Models;
 using TrainSystem.Api.Models.Enums;
@@ -16,11 +18,19 @@ public class TrainsController : ControllerBase
 {
     private readonly IRepository<Train> _repository;
     private readonly ApplicationDbContext _context;
+    private readonly IStringLocalizer _localizer;
 
-    public TrainsController(IRepository<Train> repository, ApplicationDbContext context)
+    public TrainsController(
+        IRepository<Train> repository,
+        ApplicationDbContext context,
+        IStringLocalizerFactory factory)
     {
         _repository = repository;
         _context = context;
+
+        _localizer = factory.Create(
+            "LocalizationController",
+            "TrainSystem.Api");
     }
 
     [HttpGet]
@@ -34,6 +44,7 @@ public class TrainsController : ControllerBase
     public async Task<ActionResult<Train>> GetById(int id)
     {
         var train = await _repository.GetByIdAsync(id);
+
         if (train == null)
         {
             return NotFound();
@@ -48,14 +59,14 @@ public class TrainsController : ControllerBase
     {
         if (!await _context.TrainTypes.AnyAsync(type => type.Id == request.TrainTypeId))
         {
-            return BadRequest("The train type does not exist.");
+            return BadRequest(_localizer["TrainTypeNotExist"].Value);
         }
 
         string trainNumber = request.TrainNumber.Trim();
 
         if (await _repository.ExistsAsync(item => item.TrainNumber == trainNumber))
         {
-            return Conflict("A train with this number already exists.");
+            return Conflict(_localizer["TrainNumberAlreadyExists"].Value);
         }
 
         var train = new Train
@@ -67,6 +78,7 @@ public class TrainsController : ControllerBase
 
         await _repository.AddAsync(train);
         await _repository.SaveChangesAsync();
+
         return CreatedAtAction(nameof(GetById), new { id = train.Id }, train);
     }
 
@@ -75,12 +87,14 @@ public class TrainsController : ControllerBase
     public async Task<IActionResult> Update(int id, TrainRequest request)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync();
+
         if (!await _context.AcquireTransactionLockAsync(ApplicationDbContext.RailwayDataLock))
         {
-            return Conflict("Railway data is being updated. Try again.");
+            return Conflict(_localizer["RailwayDataUpdating"].Value);
         }
 
         var train = await _repository.GetByIdAsync(id);
+
         if (train == null)
         {
             return NotFound();
@@ -88,31 +102,33 @@ public class TrainsController : ControllerBase
 
         if (!await _context.TrainTypes.AnyAsync(type => type.Id == request.TrainTypeId))
         {
-            return BadRequest("The train type does not exist.");
+            return BadRequest(_localizer["TrainTypeNotExist"].Value);
         }
 
         string trainNumber = request.TrainNumber.Trim();
 
         if (await _repository.ExistsAsync(item => item.Id != id && item.TrainNumber == trainNumber))
         {
-            return Conflict("A train with this number already exists.");
+            return Conflict(_localizer["TrainNumberAlreadyExists"].Value);
         }
 
         if (train.TrainNumber != trainNumber || train.TrainTypeId != request.TrainTypeId)
         {
             if (await _context.Journeys.AnyAsync(journey => journey.TrainId == id))
             {
-                return Conflict("The number or type of a train used by a journey cannot be changed.");
+                return Conflict(_localizer["TrainUsedByJourneyCannotChange"].Value);
             }
         }
 
         if (train.Capacity != request.Capacity)
         {
             int capacity = request.Capacity.GetValueOrDefault();
+
             if (capacity < train.Capacity.GetValueOrDefault())
             {
                 var journeyIds = await _context.Journeys
-                    .Where(journey => journey.TrainId == id && journey.Status == JourneyStatus.Scheduled &&
+                    .Where(journey => journey.TrainId == id &&
+                        journey.Status == JourneyStatus.Scheduled &&
                         journey.JourneyStops.Any())
                     .OrderBy(journey => journey.Id)
                     .Select(journey => journey.Id)
@@ -120,26 +136,34 @@ public class TrainsController : ControllerBase
 
                 foreach (int journeyId in journeyIds)
                 {
-                    if (!await _context.LockJourneySeatsAsync(journeyId, HttpContext.RequestAborted, capacity + 1))
+                    if (!await _context.LockJourneySeatsAsync(
+                        journeyId,
+                        HttpContext.RequestAborted,
+                        capacity + 1))
                     {
-                        return Conflict("Seats are being updated. Try again.");
+                        return Conflict(_localizer["JourneySeatsUpdating"].Value);
                     }
                 }
             }
 
-            if (await _context.Tickets.AnyAsync(ticket => ticket.Journey.TrainId == id &&
-                !ticket.IsCancelled && ticket.SeatNumber > capacity))
+            if (await _context.Tickets.AnyAsync(ticket =>
+                ticket.Journey.TrainId == id &&
+                !ticket.IsCancelled &&
+                ticket.SeatNumber > capacity))
             {
-                return Conflict("The new capacity would exclude a reserved seat.");
+                return Conflict(_localizer["TrainCapacityExcludesReservedSeat"].Value);
             }
         }
 
         train.TrainNumber = trainNumber;
         train.TrainTypeId = request.TrainTypeId;
         train.Capacity = request.Capacity;
+
         _repository.Update(train);
         await _repository.SaveChangesAsync();
+
         await transaction.CommitAsync();
+
         return NoContent();
     }
 
@@ -148,7 +172,9 @@ public class TrainsController : ControllerBase
     public async Task<IActionResult> Delete(int id)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
         var train = await _repository.GetByIdAsync(id);
+
         if (train == null)
         {
             return NotFound();
@@ -157,12 +183,14 @@ public class TrainsController : ControllerBase
         if (await _context.Journeys.AnyAsync(journey => journey.TrainId == id) ||
             await _context.TrainScheduleTemplates.AnyAsync(schedule => schedule.TrainId == id))
         {
-            return Conflict("This train is used by journeys or recurring schedules.");
+            return Conflict(_localizer["TrainUsedByJourneysOrSchedules"].Value);
         }
 
         _repository.Remove(train);
         await _repository.SaveChangesAsync();
+
         await transaction.CommitAsync();
+
         return NoContent();
     }
 }
