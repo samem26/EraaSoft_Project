@@ -1,0 +1,378 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BookingAlreadyCancelled" xml:space="preserve">
+    <value>This booking is already cancelled.</value>
+  </data>
+  <data name="BookingCancelledSuccessfully" xml:space="preserve">
+    <value>Booking cancelled</value>
+  </data>
+  <data name="BookingCancelRetry" xml:space="preserve">
+    <value>Could not cancel this booking right now. Please retry.</value>
+  </data>
+  <data name="BookingClosed" xml:space="preserve">
+    <value>Booking is closed for this journey segment.</value>
+  </data>
+  <data name="BookingNotFound" xml:space="preserve">
+    <value>Booking not found.</value>
+  </data>
+  <data name="CannotCancelPaidBooking" xml:space="preserve">
+    <value>Cannot cancel a paid booking. Refund is required.</value>
+  </data>
+  <data name="CurrentTravelClass" xml:space="preserve">
+    <value>Supply a current travel class.</value>
+  </data>
+  <data name="DepartureNotEarlierThanArrival" xml:space="preserve">
+    <value>Departure cannot be earlier than arrival.</value>
+  </data>
+  <data name="DestinationMustBeAfterOrigin" xml:space="preserve">
+    <value>Destination must be after origin.</value>
+  </data>
+  <data name="DifferentStations" xml:space="preserve">
+    <value>Choose different origin and destination stations.</value>
+  </data>
+  <data name="DuplicateEmail" xml:space="preserve">
+    <value>Email is already taken.</value>
+  </data>
+  <data name="DuplicateUserName" xml:space="preserve">
+    <value>Username is already taken.</value>
+  </data>
+  <data name="FareAlreadyExists" xml:space="preserve">
+    <value>A fare already exists for that train type, station pair and class.</value>
+  </data>
+  <data name="FareNotFound" xml:space="preserve">
+    <value>Fare not found for this journey segment and travel class.</value>
+  </data>
+  <data name="InvalidEmail" xml:space="preserve">
+    <value>Invalid email.</value>
+  </data>
+  <data name="InvalidResetToken" xml:space="preserve">
+    <value>Invalid email or reset token.</value>
+  </data>
+  <data name="InvalidSeatNumber" xml:space="preserve">
+    <value>Invalid seat number.</value>
+  </data>
+  <data name="InvalidTravelClass" xml:space="preserve">
+    <value>Invalid travel class.</value>
+  </data>
+  <data name="JourneyAlreadyExists" xml:space="preserve">
+    <value>A journey already exists for that train, route and date.</value>
+  </data>
+  <data name="JourneyAlreadyInProgress" xml:space="preserve">
+    <value>A journey already in progress cannot return to scheduled.</value>
+  </data>
+  <data name="JourneyAvailabilityStations" xml:space="preserve">
+    <value>Choose a journey and two different stations.</value>
+  </data>
+  <data name="JourneyCannotBeChanged" xml:space="preserve">
+    <value>Completed or cancelled journeys cannot be changed.</value>
+  </data>
+  <data name="JourneyDateStatusRequired" xml:space="preserve">
+    <value>Supply a journey date and a valid status.</value>
+  </data>
+  <data name="JourneyHasActiveTickets" xml:space="preserve">
+    <value>This journey has active tickets.</value>
+  </data>
+  <data name="JourneyHasRelatedRecords" xml:space="preserve">
+    <value>This journey has related records or service history.</value>
+  </data>
+  <data name="JourneyNotExist" xml:space="preserve">
+    <value>The journey does not exist.</value>
+  </data>
+  <data name="JourneyNotFound" xml:space="preserve">
+    <value>Journey not found.</value>
+  </data>
+  <data name="JourneyRelatedRecordsChange" xml:space="preserve">
+    <value>The train, route or date cannot be changed for a journey with related records or history.</value>
+  </data>
+  <data name="JourneySearchStationsDate" xml:space="preserve">
+    <value>Choose two different stations and a journey date.</value>
+  </data>
+  <data name="JourneySeatsUpdating" xml:space="preserve">
+    <value>Seats are being updated. Try again.</value>
+  </data>
+  <data name="JourneySegmentNotServed" xml:space="preserve">
+    <value>This journey does not serve the selected segment.</value>
+  </data>
+  <data name="JourneyServiceHistory" xml:space="preserve">
+    <value>This journey already has service history.</value>
+  </data>
+  <data name="JourneyStationOrOrderExists" xml:space="preserve">
+    <value>This journey already has that station or stop order.</value>
+  </data>
+  <data name="MaximumPriceInvalid" xml:space="preserve">
+    <value>Maximum price must be at least the price and have no more than two decimal places.</value>
+  </data>
+  <data name="NoSeatsAvailable" xml:space="preserve">
+    <value>No seats are available on this journey segment.</value>
+  </data>
+  <data name="OriginDestinationNotPart" xml:space="preserve">
+    <value>Origin or destination station is not part of this journey.</value>
+  </data>
+  <data name="PasswordRequiresDigit" xml:space="preserve">
+    <value>Password must contain a digit.</value>
+  </data>
+  <data name="PasswordRequiresLower" xml:space="preserve">
+    <value>Password must contain a lowercase letter.</value>
+  </data>
+  <data name="PasswordRequiresUpper" xml:space="preserve">
+    <value>Password must contain an uppercase letter.</value>
+  </data>
+  <data name="PasswordResetSuccess" xml:space="preserve">
+    <value>Password reset successfully.</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Password is too short.</value>
+  </data>
+  <data name="PasswordUpdated" xml:space="preserve">
+    <value>Password updated successfully.</value>
+  </data>
+  <data name="PriceDecimalPlaces" xml:space="preserve">
+    <value>Price must have no more than two decimal places.</value>
+  </data>
+  <data name="RailwayDataUpdating" xml:space="preserve">
+    <value>Railway data is being updated. Try again.</value>
+  </data>
+  <data name="RoleAssignmentFailed" xml:space="preserve">
+    <value>Could not assign the Passenger role.</value>
+  </data>
+  <data name="RouteAlreadyExists" xml:space="preserve">
+    <value>A route with this name already exists.</value>
+  </data>
+  <data name="RouteHasRelatedRecords" xml:space="preserve">
+    <value>This route is used by journeys or still has route stations.</value>
+  </data>
+  <data name="RouteNotExist" xml:space="preserve">
+    <value>The route does not exist.</value>
+  </data>
+  <data name="ScheduledArrivalOrDeparture" xml:space="preserve">
+    <value>Supply a scheduled arrival or departure.</value>
+  </data>
+  <data name="SeatAlreadyBooked" xml:space="preserve">
+    <value>This seat is already booked for part of this journey segment.</value>
+  </data>
+  <data name="SeatNumberExceedsCapacity" xml:space="preserve">
+    <value>Seat number exceeds train capacity.</value>
+  </data>
+  <data name="SeatReservationRetry" xml:space="preserve">
+    <value>Could not reserve this seat right now. Please retry.</value>
+  </data>
+  <data name="StationMustBelongToRoute" xml:space="preserve">
+    <value>The station must belong to the journey's route.</value>
+  </data>
+  <data name="StationNotExist" xml:space="preserve">
+    <value>The origin or destination station does not exist.</value>
+  </data>
+  <data name="StopsCannotChange" xml:space="preserve">
+    <value>Stops cannot be changed for a past or non-scheduled journey.</value>
+  </data>
+  <data name="StopsWithTickets" xml:space="preserve">
+    <value>Stops cannot be changed for a journey with tickets.</value>
+  </data>
+  <data name="StopTimesFollowOrder" xml:space="preserve">
+    <value>Scheduled times must follow the journey's stop order.</value>
+  </data>
+  <data name="StopTimesMustBeFuture" xml:space="preserve">
+    <value>Scheduled stop times must be in the future.</value>
+  </data>
+  <data name="String1JourneyNotAvailable" xml:space="preserve">
+    <value>This journey is not available for booking.</value>
+  </data>
+  <data name="String1PasswordRequiresNonAlphanumeric" xml:space="preserve">
+    <value>Password must contain a special character.</value>
+  </data>
+  <data name="TrainCapacityUnknown" xml:space="preserve">
+    <value>Train capacity is unknown for this journey.</value>
+  </data>
+  <data name="TrainNotExist" xml:space="preserve">
+    <value>The train does not exist.</value>
+  </data>
+  <data name="TrainTypeNotExist" xml:space="preserve">
+    <value>The train type does not exist.</value>
+  </data>
+  <data name="UserNotAuthenticated" xml:space="preserve">
+    <value>User is not authenticated.</value>
+  </data>
+  <data name="WelcomeMessage" xml:space="preserve">
+    <value>Welcome to Train System</value>
+  </data>
+  <data name="RouteStationAlreadyExists" xml:space="preserve">
+    <value>This route already has that station or stop order.</value>
+  </data>
+  <data name="RouteStationUsedByJourney" xml:space="preserve">
+    <value>This route station is used by a journey stop.</value>
+  </data>
+  <data name="SameDayArrivalAfterDeparture" xml:space="preserve">
+    <value>A same-day arrival must be after departure.</value>
+  </data>
+  <data name="ScheduleAlreadyExists" xml:space="preserve">
+    <value>This train already has a schedule for that station pair and departure time.</value>
+  </data>
+  <data name="ValidStationDate" xml:space="preserve">
+    <value>Choose a valid station date.</value>
+  </data>
+  <data name="StationAssignmentRequired" xml:space="preserve">
+    <value>Your account needs a station assignment.</value>
+  </data>
+  <data name="ValidJourneyStationEvent" xml:space="preserve">
+    <value>Choose a journey and a valid station event.</value>
+  </data>
+  <data name="JourneyDoesNotServeStation" xml:space="preserve">
+    <value>This journey does not serve your assigned station.</value>
+  </data>
+  <data name="JourneyReportsNotOpen" xml:space="preserve">
+    <value>This journey is not open for station reports.</value>
+  </data>
+  <data name="StationEventUnavailable" xml:space="preserve">
+    <value>This station event is unavailable or has already been recorded.</value>
+  </data>
+  <data name="StationEventChronologyConflict" xml:space="preserve">
+    <value>This event would contradict the order of recorded station events.</value>
+  </data>
+  <data name="StationAlreadyExists" xml:space="preserve">
+    <value>A station with this name already exists.</value>
+  </data>
+  <data name="StationCannotBeRenamed" xml:space="preserve">
+    <value>A station used by journey stops or tickets cannot be renamed.</value>
+  </data>
+  <data name="StationUsedByRecords" xml:space="preserve">
+    <value>This station is used by other records.</value>
+  </data>
+  <data name="TrainNumberAlreadyExists" xml:space="preserve">
+    <value>A train with this number already exists.</value>
+  </data>
+  <data name="TrainUsedByJourneyCannotChange" xml:space="preserve">
+    <value>The number or type of a train used by a journey cannot be changed.</value>
+  </data>
+  <data name="TrainCapacityExcludesReservedSeat" xml:space="preserve">
+    <value>The new capacity would exclude a reserved seat.</value>
+  </data>
+  <data name="TrainUsedByJourneysOrSchedules" xml:space="preserve">
+    <value>This train is used by journeys or recurring schedules.</value>
+  </data>
+  <data name="TrainTypeAlreadyExists" xml:space="preserve">
+    <value>A train type with this name already exists.</value>
+  </data>
+  <data name="TrainTypeUsedByJourneyCannotRename" xml:space="preserve">
+    <value>A train type used by a journey cannot be renamed.</value>
+  </data>
+  <data name="TrainTypeUsedByTrainsOrFares" xml:space="preserve">
+    <value>This train type is used by trains or fares.</value>
+  </data>
+</root>
